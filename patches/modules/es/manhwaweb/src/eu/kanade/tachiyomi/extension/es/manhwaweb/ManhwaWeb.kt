@@ -45,7 +45,7 @@ abstract class ManhwaWeb : KeiSource() {
             "manhwa", "manga" -> segments[1]
             // Reader URLs carry the chapter id; the chapter payload holds the
             // manga's slug.
-            "leer" -> client.get("$apiUrl/chapters/see/${segments[1]}", Fetch.XHR)
+            "leer" -> client.get("$apiUrl/chapters/see_new/${segments[1]}", Fetch.XHR)
                 .parseAs<PagesPayloadDto>().mangaSlug
             else -> null
         } ?: return null
@@ -97,7 +97,7 @@ abstract class ManhwaWeb : KeiSource() {
     }
 
     override suspend fun getPageList(chapter: SChapter): List<Page> {
-        val result = client.get("$apiUrl/chapters/see/${chapter.url.substringAfterLast("/")}", Fetch.XHR)
+        val result = client.get("$apiUrl/chapters/see_new/${chapter.url.substringAfterLast("/")}", Fetch.XHR)
             .parseAs<PagesPayloadDto>()
 
         return result.images

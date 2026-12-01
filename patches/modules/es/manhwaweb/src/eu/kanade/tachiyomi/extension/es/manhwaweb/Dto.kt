@@ -219,15 +219,11 @@ class ChapterGroupDto(
 
 @Serializable
 class PagesPayloadDto(
-    @SerialName("chapter") private val chapter: PagesChapterDto? = null,
+    @SerialName("img") val images: List<String> = emptyList(),
     @SerialName("real_id") private val realId: String? = null,
     @SerialName("_id") private val id: String? = null,
 ) {
-    val images get() = chapter?.images.orEmpty()
+    // Endpoint see_new: el payload viene plano (img de frente), no envuelto
+    // en {chapter:{...}} como el viejo see que ahora devuelve 404.
     val mangaSlug get() = realId ?: id
 }
-
-@Serializable
-class PagesChapterDto(
-    @SerialName("img") val images: List<String> = emptyList(),
-)
