@@ -1,38 +1,38 @@
 {
   "all/novelcool": {
-    "hash": "6f0e4f6c20187e07fe43da54206db4886484307f39a1dd9db9feb09132dadfac",
-    "versionCode": 15
+    "hash": "c79c9dbabcc8ca01d75e3055b993bd26a5b8fd5b16c98c238eddd1cbfb10970f",
+    "versionCode": 16
   },
   "all/webtoons": {
-    "hash": "963946da6ebc90373a1d9d656c5e7e7a39c69529b7943b761ebcf8d89b070d52",
-    "versionCode": 18
-  },
-  "es/hentaimode": {
-    "hash": "5caabf1e7507b362103dd2d5489531c073b4f374d24915355820bfb24072d853",
-    "versionCode": 15
-  },
-  "es/ikigaimangas": {
-    "hash": "56b5eb4899a205c10dd0f52ba7585ef2ad3400d4db1815be5a861f4c95d666f2",
-    "versionCode": 56
-  },
-  "es/lectortmoo": {
-    "hash": "ede49e69cba01848d24d8d95adf91f4076c29043a501c5ab41f5040d028dc499",
+    "hash": "6ce4fb3da1d800d9bbfbd93e87388c5c273b6d57773bc56d2e7e10a74f4a4277",
     "versionCode": 19
   },
+  "es/hentaimode": {
+    "hash": "f14173f3e29b134cf1a780f09b2d4ec9a2803062d9c9aa32becee995592f6566",
+    "versionCode": 16
+  },
+  "es/ikigaimangas": {
+    "hash": "7d90640422e327ec7739a4e35c302875fb2f9bf0a63b7d2d6f2d0e6af28fee7d",
+    "versionCode": 57
+  },
+  "es/lectortmoo": {
+    "hash": "4725a562530bdec2a8c454899452db23db9d16841191e45abb227613d457bea5",
+    "versionCode": 20
+  },
   "es/leercapitulo": {
-    "hash": "7087686a6420860dba345b4519fa20f1bf92ce69044ccef557687377d3140979",
-    "versionCode": 15
+    "hash": "5b13d0685775e3d3e2ced9d16b27a4b4d652aa3cb2f3f882636570e68d7a4039",
+    "versionCode": 16
   },
   "es/manhwaweb": {
-    "hash": "bbc16175f2a12170e73119e02788c11f65214cac3266281ef32f1659a4903f38",
-    "versionCode": 30
+    "hash": "3e167e9dd95d9458d639bfe4c45e6cbb847a2be2757363b014136b1c248f52b2",
+    "versionCode": 31
   },
   "all/mangaplus": {
-    "hash": "9944ce56758b319b64f8614bb9f11ceff6da934222006a7d44b6a02c6f9184c2",
-    "versionCode": 5
+    "hash": "f63a9635dfec5c7459a286ad9a9baef169e95689ec3e3ca9fb955fad068766fa",
+    "versionCode": 6
   },
   "es/rncalation": {
-    "hash": "6ab274d5999722acf47ad073bf53d199519521b54eff38c11722889d5a1cf087",
-    "versionCode": 10
+    "hash": "f6250d2b08e58ddc10a780eb629d16d4f0b874fc782ddeb85ded4d39f4733166",
+    "versionCode": 11
   }
 }
