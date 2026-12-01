@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01
+
+- ManhwaWeb 1.6.28 -> 1.6.29
+
 ## 2026-11-23
 
 - MANGA Plus by SHUEISHA 1.6.3 -> 1.6.4
