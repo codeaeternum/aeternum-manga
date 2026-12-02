@@ -30,7 +30,7 @@ jobs:
           git fetch -q --depth 1 origin "$PIN"
           git fetch -q --depth 1 origin main
           git diff --name-only "$PIN" FETCH_HEAD \
-            | grep -vE '^src/' \
+            | grep -vE '^(src|lib|lib-multisrc|\.github)/' \
             > ../framework-diff.txt || true
           cd ..
           if [ -s framework-diff.txt ]; then
