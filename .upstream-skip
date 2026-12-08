@@ -16,3 +16,7 @@ fc7a827769  # Migración masiva a Fetch API — PORTADA a mano a los 9 módulos 
 4514dc54 Webtoons browse/sort filters — portado (Filters.kt + browseManga)
 ae7f4819 Webtoons split filters — portado junto al anterior
 1dd7d6e0 ManhwaWeb chapters/see -> see_new + payload plano — portado a patches/modules/es/manhwaweb
+2dab4900 Core source models — reestructuracion en curso, se absorbe con el pin bump post-estabilizacion
+0a4572b5 Vendored extensions-lib + drop libVersion — idem; migracion atomica pendiente (quitar libVersion x9)
+e7fb3fa2 Drop GET/POST de network stubs — idem (nosotros no usamos GET/POST directo)
+3a59f853 Qualify references new source model members — migracion mecanica upstream, se absorbe con el bump
