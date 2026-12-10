@@ -11,13 +11,13 @@
         "name": "MANGA Plus by SHUEISHA",
         "package_name": "eu.kanade.tachiyomi.extension.all.mangaplus",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-all.mangaplus-v1.6.8.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-all.mangaplus-v1.6.9.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.all.mangaplus.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-all.mangaplus-v1.6.8.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-all.mangaplus-v1.6.9.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106008",
-        "version_name": "1.6.8",
+        "version_code": "106009",
+        "version_name": "1.6.9",
         "content_warning": 1,
         "sources": [
           {
@@ -80,13 +80,13 @@
         "name": "NovelCool",
         "package_name": "eu.kanade.tachiyomi.extension.all.novelcool",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-all.novelcool-v1.6.18.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-all.novelcool-v1.6.19.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.all.novelcool.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-all.novelcool-v1.6.18.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-all.novelcool-v1.6.19.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106018",
-        "version_name": "1.6.18",
+        "version_code": "106019",
+        "version_name": "1.6.19",
         "content_warning": 2,
         "sources": [
           {
@@ -137,13 +137,13 @@
         "name": "Webtoons.com",
         "package_name": "eu.kanade.tachiyomi.extension.all.webtoons",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-all.webtoons-v1.6.22.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-all.webtoons-v1.6.23.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.all.webtoons.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-all.webtoons-v1.6.22.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-all.webtoons-v1.6.23.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106022",
-        "version_name": "1.6.22",
+        "version_code": "106023",
+        "version_name": "1.6.23",
         "content_warning": 1,
         "sources": [
           {
@@ -194,13 +194,13 @@
         "name": "HentaiMode",
         "package_name": "eu.kanade.tachiyomi.extension.es.hentaimode",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.hentaimode-v1.6.19.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.hentaimode-v1.6.20.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.hentaimode.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.hentaimode-v1.6.19.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.hentaimode-v1.6.20.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106019",
-        "version_name": "1.6.19",
+        "version_code": "106020",
+        "version_name": "1.6.20",
         "content_warning": 3,
         "sources": [
           {
@@ -215,13 +215,13 @@
         "name": "Ikigai Mangas",
         "package_name": "eu.kanade.tachiyomi.extension.es.ikigaimangas",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.ikigaimangas-v1.6.60.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.ikigaimangas-v1.6.61.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.ikigaimangas.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.ikigaimangas-v1.6.60.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.ikigaimangas-v1.6.61.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106060",
-        "version_name": "1.6.60",
+        "version_code": "106061",
+        "version_name": "1.6.61",
         "content_warning": 2,
         "sources": [
           {
@@ -236,13 +236,13 @@
         "name": "LectorTMOo",
         "package_name": "eu.kanade.tachiyomi.extension.es.lectortmoo",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.lectortmoo-v1.6.22.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.lectortmoo-v1.6.23.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.lectortmoo.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.lectortmoo-v1.6.22.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.lectortmoo-v1.6.23.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106022",
-        "version_name": "1.6.22",
+        "version_code": "106023",
+        "version_name": "1.6.23",
         "content_warning": 3,
         "sources": [
           {
@@ -263,13 +263,13 @@
         "name": "LeerCapitulo",
         "package_name": "eu.kanade.tachiyomi.extension.es.leercapitulo",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.leercapitulo-v1.6.18.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.leercapitulo-v1.6.19.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.leercapitulo.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.leercapitulo-v1.6.18.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.leercapitulo-v1.6.19.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106018",
-        "version_name": "1.6.18",
+        "version_code": "106019",
+        "version_name": "1.6.19",
         "content_warning": 1,
         "sources": [
           {
@@ -284,13 +284,13 @@
         "name": "ManhwaWeb",
         "package_name": "eu.kanade.tachiyomi.extension.es.manhwaweb",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.manhwaweb-v1.6.33.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.manhwaweb-v1.6.34.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.manhwaweb.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.manhwaweb-v1.6.33.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.manhwaweb-v1.6.34.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106033",
-        "version_name": "1.6.33",
+        "version_code": "106034",
+        "version_name": "1.6.34",
         "content_warning": 2,
         "sources": [
           {
@@ -305,13 +305,13 @@
         "name": "Rncalation",
         "package_name": "eu.kanade.tachiyomi.extension.es.rncalation",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.rncalation-v1.6.13.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.rncalation-v1.6.14.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.rncalation.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.rncalation-v1.6.13.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.rncalation-v1.6.14.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106013",
-        "version_name": "1.6.13",
+        "version_code": "106014",
+        "version_name": "1.6.14",
         "content_warning": 2,
         "sources": [
           {

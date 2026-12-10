@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "ManhwaWeb"
-    versionCode = 33
+    versionCode = 34
     contentWarning = ContentWarning.MIXED
 
     source {
