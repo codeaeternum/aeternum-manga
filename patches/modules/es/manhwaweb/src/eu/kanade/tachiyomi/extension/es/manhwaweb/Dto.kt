@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.extension.es.manhwaweb
 
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -37,7 +37,7 @@ class PopularComicDto(
         return SManga.create().apply {
             url = "/manhwa/$slug"
             title = this@PopularComicDto.title ?: slug
-            thumbnail_url = thumbnail
+            thumbnailUrl = thumbnail
         }
     }
 }
@@ -76,7 +76,7 @@ class LatestComicDto(
         return SManga.create().apply {
             url = "/manhwa/$slug"
             title = this@LatestComicDto.title ?: slug
-            thumbnail_url = thumbnail
+            thumbnailUrl = thumbnail
         }
     }
 }
@@ -102,7 +102,7 @@ class SearchComicDto(
         return SManga.create().apply {
             url = "/manhwa/$slug"
             title = this@SearchComicDto.title ?: altTitle ?: slug
-            thumbnail_url = thumbnail
+            thumbnailUrl = thumbnail
         }
     }
 }
@@ -130,7 +130,7 @@ class ComicDetailsDto(
     fun toSManga() = SManga.create().apply {
         url = "/manhwa/$slug"
         title = this@ComicDetailsDto.title ?: realTitle ?: slug
-        thumbnail_url = thumbnail
+        thumbnailUrl = thumbnail
         description = buildString {
             synopsis?.let { append(it) }
             val alternatives = (otherTitles + listOfNotNull(originalTitle, rawTitle)).distinct()
@@ -141,11 +141,11 @@ class ComicDetailsDto(
             }
         }.ifBlank { null }
         status = when {
-            extras?.hiatus == true -> SManga.ON_HIATUS
-            this@ComicDetailsDto.status == "publicandose" -> SManga.ONGOING
-            this@ComicDetailsDto.status == "finalizado" -> SManga.COMPLETED
-            this@ComicDetailsDto.status == "pausado" -> SManga.ON_HIATUS
-            else -> SManga.UNKNOWN
+            extras?.hiatus == true -> SManga.Status.ON_HIATUS
+            this@ComicDetailsDto.status == "publicandose" -> SManga.Status.ONGOING
+            this@ComicDetailsDto.status == "finalizado" -> SManga.Status.COMPLETED
+            this@ComicDetailsDto.status == "pausado" -> SManga.Status.ON_HIATUS
+            else -> SManga.Status.UNKNOWN
         }
         genre = genres.mapNotNull { it.values.firstOrNull() }.joinToString()
         author = authors.mapNotNull { it.name }.joinToString()
@@ -156,7 +156,7 @@ class ComicDetailsDto(
 
     fun toChapterList(): List<SChapter> = chapters
         .flatMap { it.toSChapters(id, slug) }
-        .sortedByDescending { it.chapter_number }
+        .sortedByDescending { it.chapterNumber }
 }
 
 @Serializable
@@ -195,8 +195,8 @@ class ChapterDto(
             SChapter.create().apply {
                 url = "/leer/$chapterId"
                 this.name = name
-                chapter_number = number
-                date_upload = date ?: 0L
+                chapterNumber = number
+                dateUpload = date ?: 0L
                 this.scanlator = scanlator
             }
         }.distinctBy { it.url }

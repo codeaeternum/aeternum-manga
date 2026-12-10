@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10
+
+- MANGA Plus by SHUEISHA 1.6.6 -> 1.6.8
+- NovelCool 1.6.16 -> 1.6.18
+- Webtoons.com 1.6.19 -> 1.6.22
+- HentaiMode 1.6.16 -> 1.6.19
+- Ikigai Mangas 1.6.57 -> 1.6.60
+- LectorTMOo 1.6.20 -> 1.6.22
+- LeerCapitulo 1.6.16 -> 1.6.18
+- ManhwaWeb 1.6.31 -> 1.6.33
+- Rncalation 1.6.11 -> 1.6.13
+
 ## 2026-12-01
 
 - MANGA Plus by SHUEISHA 1.6.5 -> 1.6.6

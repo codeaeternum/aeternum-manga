@@ -1,16 +1,16 @@
 package eu.kanade.tachiyomi.extension.es.lectortmoo
 
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParse
 import kotlinx.serialization.json.JsonElement
@@ -28,9 +28,9 @@ abstract class Lectortmoo : KeiSource() {
 
     override fun OkHttpClient.Builder.configureClient() = rateLimit(1, 2.seconds) { it.host == baseUrl.toHttpUrl().host }
 
-    override suspend fun getPopularManga(page: Int): MangasPage = fetchList(listUrl(page))
+    override suspend fun getPopularMangaList(page: Int): MangasPage = fetchList(listUrl(page))
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage = fetchList(listUrl(page).newBuilder().addQueryParameter("order", "latest").build())
+    override suspend fun getLatestMangaList(page: Int): MangasPage = fetchList(listUrl(page).newBuilder().addQueryParameter("order", "latest").build())
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage = fetchList(listUrl(page, query, filters))
 
@@ -54,10 +54,10 @@ abstract class Lectortmoo : KeiSource() {
     private fun MangaItemDto.toSManga() = SManga.create().apply {
         url = slug
         title = this@toSManga.title
-        thumbnail_url = cover
+        thumbnailUrl = cover
     }
 
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
@@ -70,7 +70,7 @@ abstract class Lectortmoo : KeiSource() {
     private fun MangaDetailDto.toSManga() = SManga.create().apply {
         url = slug
         title = this@toSManga.title
-        thumbnail_url = cover
+        thumbnailUrl = cover
         description = buildString {
             synopsis?.trim()?.takeIf { it.isNotEmpty() }?.let(::append)
             val altNames = listOfNotNull(titleEn, titleJa).filter { it.isNotBlank() }
@@ -89,10 +89,10 @@ abstract class Lectortmoo : KeiSource() {
         SChapter.create().apply {
             url = ch.slug
             name = ch.title ?: "Capítulo ${ch.number.orEmpty()}"
-            chapter_number = ch.number?.toFloatOrNull() ?: -1f
-            date_upload = Instant.tryParse(ch.publishedAt)
+            chapterNumber = ch.number?.toFloatOrNull() ?: -1f
+            dateUpload = Instant.tryParse(ch.publishedAt)
         }
-    }.sortedByDescending { it.chapter_number }
+    }.sortedByDescending { it.chapterNumber }
 
     override suspend fun getPageList(chapter: SChapter): List<Page> = client.get("$apiUrl/chapters/${chapter.url}", Fetch.XHR).parseAs<ChapterPagesResponse>()
         .data.pages.mapIndexed { i, img -> Page(i, imageUrl = img) }
@@ -146,13 +146,13 @@ abstract class Lectortmoo : KeiSource() {
     }
 
     private fun String?.toStatus() = when (this?.lowercase()) {
-        null -> SManga.UNKNOWN
+        null -> SManga.Status.UNKNOWN
         else -> when {
-            contains("curso") || contains("ongoing") -> SManga.ONGOING
-            contains("final") || contains("complet") -> SManga.COMPLETED
-            contains("pausa") || contains("hiatus") -> SManga.ON_HIATUS
-            contains("cancel") -> SManga.CANCELLED
-            else -> SManga.UNKNOWN
+            contains("curso") || contains("ongoing") -> SManga.Status.ONGOING
+            contains("final") || contains("complet") -> SManga.Status.COMPLETED
+            contains("pausa") || contains("hiatus") -> SManga.Status.ON_HIATUS
+            contains("cancel") -> SManga.Status.CANCELLED
+            else -> SManga.Status.UNKNOWN
         }
     }
 }

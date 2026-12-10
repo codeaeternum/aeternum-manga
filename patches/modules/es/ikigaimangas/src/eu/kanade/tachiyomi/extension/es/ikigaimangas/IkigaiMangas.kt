@@ -2,16 +2,16 @@ package eu.kanade.tachiyomi.extension.es.ikigaimangas
 
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.tryParseZonedDateTime
 import kotlinx.coroutines.async
@@ -126,7 +126,7 @@ abstract class IkigaiMangas : KeiSource() {
         )
     }
 
-    override suspend fun getPopularManga(page: Int): MangasPage {
+    override suspend fun getPopularMangaList(page: Int): MangasPage {
         val document = fetchDocument("$activeBaseUrl/clasificacion/".toHttpUrl())
         return MangasPage(
             document.select("div.grid > div.card").map(::rankingCard),
@@ -135,12 +135,12 @@ abstract class IkigaiMangas : KeiSource() {
     }
 
     private fun rankingCard(element: Element): SManga = SManga.create().apply {
-        thumbnail_url = element.selectFirst("img")?.attr("abs:src")
+        thumbnailUrl = element.selectFirst("img")?.attr("abs:src")
         title = element.selectFirst(".card-title")!!.text()
         url = element.selectFirst(""".card-actions a[href^="/series/"]""")!!.seriesSlug()
     }
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage {
+    override suspend fun getLatestMangaList(page: Int): MangasPage {
         val url = "$activeBaseUrl/".toHttpUrl().newBuilder()
             .addQueryParameter("pagina", page.toString())
             .build()
@@ -185,7 +185,7 @@ abstract class IkigaiMangas : KeiSource() {
     }
 
     private fun linkCard(element: Element, titleSelector: String): SManga = SManga.create().apply {
-        thumbnail_url = element.selectFirst("img")?.attr("abs:src")
+        thumbnailUrl = element.selectFirst("img")?.attr("abs:src")
         title = element.selectFirst(titleSelector)!!.text()
         url = element.seriesSlug()
     }
@@ -214,7 +214,7 @@ abstract class IkigaiMangas : KeiSource() {
         return fetchDocument("$activeBaseUrl/series/$slug/".toHttpUrl()).parseMangaDetails(slug)
     }
 
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
@@ -254,25 +254,25 @@ abstract class IkigaiMangas : KeiSource() {
         return SManga.create().apply {
             url = slug
             title = main.selectFirst(".card-body .card-title")!!.text()
-            thumbnail_url = main.selectFirst("article.card figure > img")?.attr("abs:src")
+            thumbnailUrl = main.selectFirst("article.card figure > img")?.attr("abs:src")
             description = main.selectFirst(".card-body > p")?.text()
             genre = main.select(""".card-body > ul > li > a[href*="?generos"]""").joinToString { it.text() }
             status = parseStatus(main.selectFirst("""figure > ul a[href*="?estados"]""")?.text())
         }
     }
 
-    private fun parseStatus(status: String?): Int = when (status?.lowercase()) {
-        "completa" -> SManga.COMPLETED
-        "en curso" -> SManga.ONGOING
-        "hiatus" -> SManga.ON_HIATUS
-        "cancelada", "abandonada" -> SManga.CANCELLED
-        else -> SManga.UNKNOWN
+    private fun parseStatus(status: String?): SManga.Status = when (status?.lowercase()) {
+        "completa" -> SManga.Status.COMPLETED
+        "en curso" -> SManga.Status.ONGOING
+        "hiatus" -> SManga.Status.ON_HIATUS
+        "cancelada", "abandonada" -> SManga.Status.CANCELLED
+        else -> SManga.Status.UNKNOWN
     }
 
     private fun chapterFromElement(element: Element): SChapter = SChapter.create().apply {
         setUrlWithoutDomain(element.attr("abs:href"))
         name = element.selectFirst(".card-title")!!.text()
-        date_upload = DATE_FORMAT.tryParseZonedDateTime(
+        dateUpload = DATE_FORMAT.tryParseZonedDateTime(
             element.selectFirst("time")?.attr("datetime")?.substringBeforeLast('(')?.trim(),
         )
     }

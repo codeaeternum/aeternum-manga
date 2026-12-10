@@ -1,17 +1,17 @@
 package eu.kanade.tachiyomi.extension.all.novelcool
 
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.network.post
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.toJsonRequestBody
@@ -28,9 +28,9 @@ abstract class NovelCool : KeiSource() {
 
     override fun OkHttpClient.Builder.configureClient() = rateLimit(1)
 
-    override suspend fun getPopularManga(page: Int): MangasPage = fetchBookList("$apiUrl/elite/hot/", page)
+    override suspend fun getPopularMangaList(page: Int): MangasPage = fetchBookList("$apiUrl/elite/hot/", page)
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage = fetchBookList("$apiUrl/elite/latest/", page)
+    override suspend fun getLatestMangaList(page: Int): MangasPage = fetchBookList("$apiUrl/elite/latest/", page)
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage = fetchBookList("$apiUrl/book/search/", page, query.trim())
 
@@ -52,7 +52,7 @@ abstract class NovelCool : KeiSource() {
 
     // Manga details and the chapter list are separate API endpoints, so honor the
     // flags and fetch them concurrently when both are needed.
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,

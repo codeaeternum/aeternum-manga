@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.extension.all.mangaplus
 
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
 
@@ -116,7 +116,7 @@ class Title(
         title = name
         author = this@Title.author?.replace(" / ", ", ")
         artist = author
-        thumbnail_url = portraitImageUrl
+        thumbnailUrl = portraitImageUrl
     }
 }
 
@@ -142,9 +142,9 @@ class TitleDetailView(
             .filterNot(String?::isNullOrEmpty)
             .joinToString()
         status = when (titleLabels?.releaseSchedule) {
-            SCHEDULE_COMPLETED, SCHEDULE_ONE_SHOT -> SManga.COMPLETED
-            SCHEDULE_HIATUS -> SManga.ON_HIATUS
-            else -> if (nonAppearanceInfo.contains(HIATUS_REGEX)) SManga.ON_HIATUS else SManga.ONGOING
+            SCHEDULE_COMPLETED, SCHEDULE_ONE_SHOT -> SManga.Status.COMPLETED
+            SCHEDULE_HIATUS -> SManga.Status.ON_HIATUS
+            else -> if (nonAppearanceInfo.contains(HIATUS_REGEX)) SManga.Status.ON_HIATUS else SManga.Status.ONGOING
         }
     }
 
@@ -208,8 +208,8 @@ class Chapter(
     fun toSChapter(): SChapter = SChapter.create().apply {
         url = "/viewer/$chapterId"
         name = "${this@Chapter.name} - $subTitle"
-        chapter_number = this@Chapter.name.substringAfter("#").toFloatOrNull() ?: -1f
-        date_upload = 1000L * startTimeStamp
+        chapterNumber = this@Chapter.name.substringAfter("#").toFloatOrNull() ?: -1f
+        dateUpload = 1000L * startTimeStamp
         scanlator = "MANGA Plus"
     }
 }

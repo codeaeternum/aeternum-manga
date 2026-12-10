@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.extension.all.webtoons
 
-import eu.kanade.tachiyomi.source.model.SChapter
+import keiyoushi.source.model.SChapter
 import kotlinx.serialization.Serializable
 import org.jsoup.parser.Parser
 import java.text.DecimalFormat
@@ -36,8 +36,8 @@ class Episode(
                 append(" ♫")
             }
         }
-        date_upload = exposureDateMillis
-        chapter_number = chapterNumber
+        dateUpload = exposureDateMillis
+        chapterNumber = chapterNumber
     }
 }
 

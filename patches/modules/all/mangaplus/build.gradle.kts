@@ -6,9 +6,8 @@ plugins {
 
 keiyoushi {
     name = "MANGA Plus by SHUEISHA"
-    versionCode = 6
+    versionCode = 8
     contentWarning = ContentWarning.SAFE
-    libVersion = "1.6"
 
     listOf("en", "es", "fr", "id", "pt-BR", "ru", "th", "vi", "de").forEach {
         source {

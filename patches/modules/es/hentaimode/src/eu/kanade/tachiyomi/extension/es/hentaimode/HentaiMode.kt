@@ -2,17 +2,17 @@ package eu.kanade.tachiyomi.extension.es.hentaimode
 
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
+import keiyoushi.source.model.UpdateStrategy
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.parseAs
 import kotlinx.coroutines.async
@@ -36,13 +36,13 @@ abstract class HentaiMode : KeiSource() {
 
     // ============================== Popular ===============================
 
-    override suspend fun getPopularManga(page: Int): MangasPage = MangasPage(fetchMangas(baseUrl), hasNextPage = false)
+    override suspend fun getPopularMangaList(page: Int): MangasPage = MangasPage(fetchMangas(baseUrl), hasNextPage = false)
 
     private fun parseEntries(document: Document): List<SManga> = document.select("""div[class*="book-list"] > a""").map { element ->
         SManga.create().apply {
             setUrlWithoutDomain(element.absUrl("href"))
             title = element.selectFirst(".book-description > p")!!.text()
-            thumbnail_url = element.selectFirst("img")?.absUrl("src")
+            thumbnailUrl = element.selectFirst("img")?.absUrl("src")
         }
     }
 
@@ -52,7 +52,7 @@ abstract class HentaiMode : KeiSource() {
 
     // =============================== Latest ===============================
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage = getPopularManga(page)
+    override suspend fun getLatestMangaList(page: Int): MangasPage = getPopularMangaList(page)
 
     // =============================== Search ===============================
 
@@ -118,7 +118,7 @@ abstract class HentaiMode : KeiSource() {
 
     // =========================== Manga Details ============================
 
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
@@ -138,7 +138,7 @@ abstract class HentaiMode : KeiSource() {
                 SChapter.create().apply {
                     url = manga.url.replace("/g/", "/leer/")
                     name = "Chapter"
-                    chapter_number = 1F
+                    chapterNumber = 1F
                 },
             )
         } else {
@@ -149,9 +149,9 @@ abstract class HentaiMode : KeiSource() {
     }
 
     private fun parseDetails(document: Document): SManga = SManga.create().apply {
-        thumbnail_url = document.selectFirst("div#cover img")?.absUrl("src")
-        status = SManga.COMPLETED
-        update_strategy = UpdateStrategy.ONLY_FETCH_ONCE
+        thumbnailUrl = document.selectFirst("div#cover img")?.absUrl("src")
+        status = SManga.Status.COMPLETED
+        updateStrategy = UpdateStrategy.ONLY_FETCH_ONCE
 
         with(document.selectFirst("div#info-block div#info")!!) {
             title = selectFirst("h1")!!.text()

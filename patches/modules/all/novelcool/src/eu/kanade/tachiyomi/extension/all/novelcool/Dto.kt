@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.extension.all.novelcool
 
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -68,7 +68,7 @@ class MangaDto(
         // The site urls need the slug and the API needs the id, so keep both.
         url = "$bookId/$visitPath"
         title = name
-        thumbnail_url = cover
+        thumbnailUrl = cover
     }
 }
 
@@ -97,15 +97,15 @@ class BookInfoDto(
     fun toSManga() = SManga.create().apply {
         url = "$bookId/$visitPath"
         title = name
-        thumbnail_url = cover
+        thumbnailUrl = cover
         author = this@BookInfoDto.author?.trim()?.ifEmpty { null }
         artist = this@BookInfoDto.artist?.trim()?.ifEmpty { null }
         description = intro?.trim()
         genre = categoryList.joinToString()
         status = when {
-            completed.equals("YES", ignoreCase = true) -> SManga.COMPLETED
-            completed.equals("NO", ignoreCase = true) -> SManga.ONGOING
-            else -> SManga.UNKNOWN
+            completed.equals("YES", ignoreCase = true) -> SManga.Status.COMPLETED
+            completed.equals("NO", ignoreCase = true) -> SManga.Status.ONGOING
+            else -> SManga.Status.UNKNOWN
         }
     }
 }
@@ -133,8 +133,8 @@ class ChapterDto(
     fun toSChapter() = SChapter.create().apply {
         url = id
         name = title
-        chapter_number = orderId?.toFloatOrNull() ?: -1f
-        date_upload = lastModify?.toLongOrNull()?.times(1000) ?: 0L
+        chapterNumber = orderId?.toFloatOrNull() ?: -1f
+        dateUpload = lastModify?.toLongOrNull()?.times(1000) ?: 0L
     }
 }
 
