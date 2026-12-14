@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
+import keiyoushi.network.post
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
 import keiyoushi.source.model.MangasPage
@@ -19,6 +20,7 @@ import keiyoushi.utils.asJsoup
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.tryParse
 import kotlinx.serialization.json.JsonElement
+import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -231,12 +233,21 @@ abstract class Rncalation :
         }
     }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> = client.get(baseUrl + chapter.url, Fetch.DOCUMENT).asJsoup()
-        .select("img.page-img")
-        .mapIndexed { i, img ->
+    override suspend fun getPageList(chapter: SChapter): List<Page> {
+        val chapterUrl = baseUrl + chapter.url
+        var document = client.get(chapterUrl, Fetch.DOCUMENT).asJsoup()
+        // The reader can sit on another domain behind a countdown form; submitting it right away is accepted
+        document.selectFirst("form#rk_redirect")?.let { form ->
+            val body = FormBody.Builder().apply {
+                form.select("input[name]").forEach { add(it.attr("name"), it.attr("value")) }
+            }.build()
+            document = client.post(form.absUrl("action"), Fetch.DOCUMENT.from(chapterUrl), body).asJsoup()
+        }
+        return document.select("img.page-img").mapIndexed { i, img ->
             // First ~2 pages are eager (src), the rest lazy (data-src).
             Page(i, imageUrl = img.attr("abs:data-src").ifEmpty { img.attr("abs:src") })
         }
+    }
 
     private fun String?.toStatus() = when (this?.lowercase()) {
         "en emisión", "en emision", "ongoing" -> SManga.Status.ONGOING

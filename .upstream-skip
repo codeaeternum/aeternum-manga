@@ -20,3 +20,9 @@ ae7f4819 Webtoons split filters — portado junto al anterior
 0a4572b5 Vendored extensions-lib + drop libVersion — idem; migracion atomica pendiente (quitar libVersion x9)
 e7fb3fa2 Drop GET/POST de network stubs — idem (nosotros no usamos GET/POST directo)
 3a59f853 Qualify references new source model members — migracion mecanica upstream, se absorbe con el bump
+# mega-commits tachiyomix 1.7 absorbidos con la migracion del 14-dic
+fe4ae58a
+755aba30
+402e7d93
+# rncalation reader redirect portado el 14-dic
+83c66c8c
