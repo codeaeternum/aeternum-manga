@@ -147,7 +147,7 @@ class ComicDetailsDto(
             this@ComicDetailsDto.status == "pausado" -> SManga.Status.ON_HIATUS
             else -> SManga.Status.UNKNOWN
         }
-        genre = genres.mapNotNull { it.values.firstOrNull() }.joinToString()
+        genres = this@ComicDetailsDto.genres.mapNotNull { it.values.firstOrNull() }
         author = authors.mapNotNull { it.name }.joinToString()
             .ifBlank { extras?.authors?.joinToString() }
         artist = artists.mapNotNull { it.name }.joinToString().ifBlank { null }
@@ -197,7 +197,7 @@ class ChapterDto(
                 this.name = name
                 chapterNumber = number
                 dateUpload = date ?: 0L
-                this.scanlator = scanlator
+                this.scanlators = listOfNotNull(scanlator)
             }
         }.distinctBy { it.url }
     }

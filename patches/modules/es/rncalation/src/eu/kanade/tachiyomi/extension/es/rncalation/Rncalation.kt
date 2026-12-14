@@ -166,7 +166,7 @@ abstract class Rncalation :
             description = document.selectFirst("#comic-description")?.text()?.trim()
                 ?: document.selectFirst("meta[property=og:description]")?.attr("content")
             status = document.fact("Estado").toStatus()
-            genre = document.fact("Géneros")
+            genres = document.fact("Géneros")?.split(", ")?.filter(String::isNotEmpty).orEmpty()
             author = document.fact("Autor") ?: document.selectFirst("a[href^='/groups/']")?.text()?.trim()
             artist = document.fact("Arte")
         }

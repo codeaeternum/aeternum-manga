@@ -155,7 +155,7 @@ abstract class HentaiMode : KeiSource() {
 
         with(document.selectFirst("div#info-block div#info")!!) {
             title = selectFirst("h1")!!.text()
-            genre = tags("Categorías")
+            genres = tagsList("Categorías")
             author = tags("Grupo")
             artist = tags("Artista")
             description = buildString {
@@ -169,6 +169,10 @@ abstract class HentaiMode : KeiSource() {
     private fun Element.tags(label: String): String? = select("""div.tag-container:containsOwn($label) a.tag""")
         .joinToString { it.text() }
         .takeIf { it.isNotEmpty() && it != "N/A" }
+
+    private fun Element.tagsList(label: String): List<String> = select("""div.tag-container:containsOwn($label) a.tag""")
+        .map { it.text() }
+        .filter { it.isNotEmpty() && it != "N/A" }
 
     // =============================== Pages ================================
 

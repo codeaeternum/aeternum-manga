@@ -126,11 +126,8 @@ abstract class LeerCapitulo : KeiSource() {
             }
         }
 
-        genre = (
-            select("a.badge[href^='/manga/?genre='], a.badge[href^='/manga/?theme=']")
-                .map { it.text() } + listOfNotNull(fact("Demografia"))
-            )
-            .joinToString()
+        genres = select("a.badge[href^='/manga/?genre='], a.badge[href^='/manga/?theme=']")
+            .map { it.text() } + listOfNotNull(fact("Demografia"))
         author = fact("Autor")
         artist = fact("Dibujo")
         status = fact("Estado").toStatus()

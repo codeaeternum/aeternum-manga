@@ -256,7 +256,7 @@ abstract class IkigaiMangas : KeiSource() {
             title = main.selectFirst(".card-body .card-title")!!.text()
             thumbnailUrl = main.selectFirst("article.card figure > img")?.attr("abs:src")
             description = main.selectFirst(".card-body > p")?.text()
-            genre = main.select(""".card-body > ul > li > a[href*="?generos"]""").joinToString { it.text() }
+            genres = main.select(""".card-body > ul > li > a[href*="?generos"]""").map { it.text() }
             status = parseStatus(main.selectFirst("""figure > ul a[href*="?estados"]""")?.text())
         }
     }

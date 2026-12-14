@@ -22,6 +22,7 @@ class Episode(
     val episodeTitle: String,
     private val viewerLink: String,
     private val exposureDateMillis: Long,
+    private val thumbnail: String? = null,
     private val hasBgm: Boolean = false,
 ) {
     var chapterNumber = -1f
@@ -31,13 +32,14 @@ class Episode(
         url = viewerLink
         name = buildString {
             append(Parser.unescapeEntities(episodeTitle, false))
-            append(" (ch. ", chapterNumberFormat.format(chapterNumber), ")")
+            append(" (ch. ", chapterNumberFormat.format(this@Episode.chapterNumber), ")")
             if (hasBgm) {
                 append(" ♫")
             }
         }
         dateUpload = exposureDateMillis
-        chapterNumber = chapterNumber
+        chapterNumber = this@Episode.chapterNumber
+        thumbnail = this@Episode.thumbnail?.let { SChapter.Thumbnail("$THUMBNAIL_HOST$it?type=f160_151", 160.0 / 151) }
     }
 }
 
@@ -57,3 +59,6 @@ class MotionToonResponse(
 class MotionToonAssets(
     val images: Map<String, String>,
 )
+
+// Episode thumbnails as the site's own episode list loads them: 160x151, cropped to fill
+private const val THUMBNAIL_HOST = "https://webtoon-phinf.pstatic.net"

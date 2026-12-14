@@ -267,7 +267,7 @@ abstract class Webtoons : KeiSource() {
                 ?: detailElement?.selectFirst(".author_area")?.ownText()
             artist = detailElement?.selectFirst(".author:nth-of-type(2)")?.ownText()
                 ?: detailElement?.selectFirst(".author_area")?.ownText() ?: author
-            genre = detailElement?.select(".genre").orEmpty().joinToString { it.text() }
+            genres = detailElement?.select(".genre").orEmpty().map { it.text() }
             description = infoElement?.selectFirst("p.summary")?.text()
             // day_info text is localized ("COMPLETED", "FINALIZADAS",
             // "ABGESCHLOSSEN", ...); the icon class is locale-independent

@@ -79,7 +79,7 @@ abstract class Lectortmoo : KeiSource() {
                 append("Alt name(s): ").append(altNames.joinToString(" · "))
             }
         }
-        genre = genres.joinToString { it.name }
+        genres = this@toSManga.genres.map { it.name }
         author = this@toSManga.author
         artist = this@toSManga.artist
         status = this@toSManga.status.toStatus()

@@ -101,7 +101,7 @@ class BookInfoDto(
         author = this@BookInfoDto.author?.trim()?.ifEmpty { null }
         artist = this@BookInfoDto.artist?.trim()?.ifEmpty { null }
         description = intro?.trim()
-        genre = categoryList.joinToString()
+        genres = categoryList
         status = when {
             completed.equals("YES", ignoreCase = true) -> SManga.Status.COMPLETED
             completed.equals("NO", ignoreCase = true) -> SManga.Status.ONGOING
