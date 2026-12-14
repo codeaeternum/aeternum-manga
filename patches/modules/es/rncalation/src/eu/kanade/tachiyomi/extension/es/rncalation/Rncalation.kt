@@ -18,6 +18,8 @@ import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.parseAs
+import keiyoushi.utils.toJsonRequestBody
 import keiyoushi.utils.tryParse
 import kotlinx.serialization.json.JsonElement
 import okhttp3.FormBody
@@ -222,6 +224,11 @@ abstract class Rncalation :
             if (link != null) {
                 setUrlWithoutDomain(link.absUrl("href"))
                 name = label
+            } else if (attr("data-cuty-unlock") == "1") {
+                // Ad-locked rows are <button> without href; the reader hash is
+                // resolved at read time through the cuty API using the chapter id.
+                url = "$mangaUrl?chapter=${attr("data-chapter-id")}"
+                name = "🔒 $label"
             } else {
                 url = mangaUrl
                 val icon = if (selectFirst(".lucide-clock") != null) "⏳ " else "🔒 "
@@ -235,13 +242,29 @@ abstract class Rncalation :
 
     override suspend fun getPageList(chapter: SChapter): List<Page> {
         val chapterUrl = baseUrl + chapter.url
-        var document = client.get(chapterUrl, Fetch.DOCUMENT).asJsoup()
+        // Ad-locked chapters carry the ficha url with ?chapter=<id>; the site
+        // resolves them to a reader hash. When it refuses (purchases closed,
+        // ad not watched), opening the ficha in WebView is the manual path.
+        val readerUrl = chapterUrl.toHttpUrl().queryParameter("chapter")?.let { chapterId ->
+            // The API answers the hash only for logged-in users who already
+            // unlocked the chapter once; 401 anonymous / error json otherwise.
+            val response = client.post(
+                "$baseUrl/api/chapters/cuty/start",
+                Fetch.XHR.from(chapterUrl),
+                CutyStartRequest(chapterId.toInt()).toJsonRequestBody(),
+                ensureSuccess = false,
+            )
+            val hash = if (response.isSuccessful) response.parseAs<CutyStartResponse>().hash else null
+            hash?.let { "$baseUrl/leer/$it" }
+                ?: throw Exception("Capítulo con 🔒 de anuncio: desbloquéalo una vez en WebView con sesión iniciada y reintenta")
+        } ?: chapterUrl
+        var document = client.get(readerUrl, Fetch.DOCUMENT).asJsoup()
         // The reader can sit on another domain behind a countdown form; submitting it right away is accepted
         document.selectFirst("form#rk_redirect")?.let { form ->
             val body = FormBody.Builder().apply {
                 form.select("input[name]").forEach { add(it.attr("name"), it.attr("value")) }
             }.build()
-            document = client.post(form.absUrl("action"), Fetch.DOCUMENT.from(chapterUrl), body).asJsoup()
+            document = client.post(form.absUrl("action"), Fetch.DOCUMENT.from(readerUrl), body).asJsoup()
         }
         return document.select("img.page-img").mapIndexed { i, img ->
             // First ~2 pages are eager (src), the rest lazy (data-src).
