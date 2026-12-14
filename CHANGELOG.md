@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- Rncalation 1.6.15 -> 1.6.16
 - MANGA Plus by SHUEISHA 1.6.9 -> 1.6.10
 - NovelCool 1.6.19 -> 1.6.20
 - Webtoons.com 1.6.23 -> 1.6.24
