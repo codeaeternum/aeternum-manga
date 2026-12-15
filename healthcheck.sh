@@ -102,13 +102,15 @@ else
 fi
 img_check "HentaiMode img"    "https://hentaimode.com/"                     ""                            'https://[a-z0-9.-]*kmcdn\.top[^"]+'
 
-# Rncalation: covers son rutas relativas /uploads/covers/... en el fragmento API
+# Rncalation: covers en el fragmento API — antes rutas relativas /uploads/covers/...,
+# ahora absolutas en el subdominio CDN uploads.rncalation.online; aceptar ambas.
 RN_IMG=$(curl -s --max-time 20 -A "$UA" "https://rncalation.online/api/chapters/recent?offset=0&limit=10" \
-  | grep -oE 'src="/uploads/covers/[^"]+\.(jpg|jpeg|png|webp)[^"]*"' | head -1 | cut -d'"' -f2)
+  | grep -oE 'src="(https://uploads\.rncalation\.online)?/uploads/covers/[^"]+\.(jpg|jpeg|png|webp)[^"]*"' | head -1 | cut -d'"' -f2)
 if [[ -z "$RN_IMG" ]]; then
   FAILURES+=("Rncalation img: no se extrajo URL")
 else
-  code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" "https://rncalation.online$RN_IMG")
+  [[ "$RN_IMG" != http* ]] && RN_IMG="https://rncalation.online$RN_IMG"
+  code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" "$RN_IMG")
   [[ "$code" == "200" ]] || FAILURES+=("Rncalation CDN: HTTP $code — $RN_IMG")
 fi
 
