@@ -13,6 +13,7 @@ import keiyoushi.source.model.SChapter
 import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.source.model.UpdateStrategy
+import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.parseAs
 import kotlinx.coroutines.async
@@ -39,11 +40,11 @@ abstract class HentaiMode : KeiSource() {
     override suspend fun getPopularMangaList(page: Int): MangasPage = MangasPage(fetchMangas(baseUrl), hasNextPage = false)
 
     private fun parseEntries(document: Document): List<SManga> = document.select("""div[class*="book-list"] > a""").map { element ->
-        SManga.create().apply {
-            setUrlWithoutDomain(element.absUrl("href"))
-            title = element.selectFirst(".book-description > p")!!.text()
-            thumbnailUrl = element.selectFirst("img")?.absUrl("src")
-        }
+        SManga(
+            url = getUrlWithoutDomain(element.absUrl("href")),
+            title = element.selectFirst(".book-description > p")!!.text(),
+            thumbnailUrl = element.selectFirst("img")?.absUrl("src"),
+        )
     }
 
     private suspend fun fetchMangas(url: String): List<SManga> = client.get(url, Fetch.DOCUMENT, ensureSuccess = false).use { response ->
@@ -135,11 +136,11 @@ abstract class HentaiMode : KeiSource() {
         // one reader entry per manga, so a single synthetic chapter
         val resultChapters = if (fetchChapters) {
             listOf(
-                SChapter.create().apply {
-                    url = manga.url.replace("/g/", "/leer/")
-                    name = "Chapter"
-                    chapterNumber = 1F
-                },
+                SChapter(
+                    url = manga.url.replace("/g/", "/leer/"),
+                    name = "Chapter",
+                    chapterNumber = 1F,
+                ),
             )
         } else {
             chapters
@@ -148,7 +149,7 @@ abstract class HentaiMode : KeiSource() {
         return SMangaUpdate(updated, resultChapters)
     }
 
-    private fun parseDetails(document: Document): SManga = SManga.create().apply {
+    private fun parseDetails(document: Document): SManga = SManga(url = "", title = "").apply {
         thumbnailUrl = document.selectFirst("div#cover img")?.absUrl("src")
         status = SManga.Status.COMPLETED
         updateStrategy = UpdateStrategy.ONLY_FETCH_ONCE
@@ -201,7 +202,7 @@ abstract class HentaiMode : KeiSource() {
         return runCatching {
             val document = client.get("$baseUrl/g/$id", Fetch.DOCUMENT).asJsoup()
             parseDetails(document).apply {
-                setUrlWithoutDomain(document.location())
+                this.url = getUrlWithoutDomain(document.location())
             }
         }.getOrNull()
     }

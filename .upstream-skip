@@ -28,3 +28,7 @@ fe4ae58a
 83c66c8c
 # rncalation ad-locked chapters portado el 14-dic (cuty/start + resolve en getPageList)
 1b0ceb93
+# webtoons page music portado el 18-dic (trackPerPage + getMusicRequest + cache, verificado en vivo)
+110e98d6
+# getUrlWithoutDomain en page music — cubierto por el sweep de deprecaciones del 18-dic
+2cf0bcae

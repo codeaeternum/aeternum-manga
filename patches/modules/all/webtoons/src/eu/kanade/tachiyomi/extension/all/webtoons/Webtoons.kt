@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
+import keiyoushi.network.fetch
 import keiyoushi.network.get
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
@@ -12,6 +13,7 @@ import keiyoushi.source.model.Page
 import keiyoushi.source.model.SChapter
 import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
+import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.firstInstanceOrNull
 import keiyoushi.utils.parseAs
@@ -26,10 +28,16 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.net.SocketException
 import java.util.Calendar
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 @Source
 abstract class Webtoons : KeiSource() {
@@ -88,11 +96,11 @@ abstract class Webtoons : KeiSource() {
         return MangasPage(entries, hasNextPage = ranking != "canvas")
     }
 
-    private fun mangaFromElement(element: Element): SManga = SManga.create().apply {
-        setUrlWithoutDomain(element.absUrl("href"))
-        title = element.selectFirst(".title, .subj")!!.text()
-        thumbnailUrl = element.selectFirst("img")?.absUrl("src")?.fullSizeThumb()
-    }
+    private fun mangaFromElement(element: Element): SManga = SManga(
+        url = getUrlWithoutDomain(element.absUrl("href")),
+        title = element.selectFirst(".title, .subj")!!.text(),
+        thumbnailUrl = element.selectFirst("img")?.absUrl("src")?.fullSizeThumb(),
+    )
 
     // pstatic serves a compressed or cropped derivative when ?type= is present;
     // the bare URL returns the original image
@@ -231,15 +239,16 @@ abstract class Webtoons : KeiSource() {
         // Every language ships as its own source; only the matching one resolves the link.
         if (path.size < 3 || path[0] != langCode) return null
 
-        val manga = SManga.create().apply {
-            this.url = buildString {
+        val manga = SManga(
+            url = buildString {
                 if (path[1] == "canvas") {
                     append("/challenge")
                 }
                 append("/episodeList?titleNo=")
                 append(titleNo)
-            }
-        }
+            },
+            title = "",
+        )
 
         return getMangaUpdate(manga, emptyList(), fetchDetails = true, fetchChapters = false).manga()
     }
@@ -260,9 +269,10 @@ abstract class Webtoons : KeiSource() {
         val detailElement = document.selectFirst(".detail_header .info")
         val infoElement = document.selectFirst("#_asideDetail")
 
-        return SManga.create().apply {
-            setUrlWithoutDomain(document.location())
-            title = document.selectFirst("h1.subj, h3.subj")!!.text()
+        return SManga(
+            url = getUrlWithoutDomain(document.location()),
+            title = document.selectFirst("h1.subj, h3.subj")!!.text(),
+        ).apply {
             author = detailElement?.selectFirst(".author:nth-of-type(1)")?.ownText()
                 ?: detailElement?.selectFirst(".author_area")?.ownText()
             artist = detailElement?.selectFirst(".author:nth-of-type(2)")?.ownText()
@@ -393,15 +403,41 @@ abstract class Webtoons : KeiSource() {
     override suspend fun getPageList(chapter: SChapter): List<Page> {
         val document = client.get(getChapterUrl(chapter), Fetch.DOCUMENT).asJsoup()
 
-        val pages = document.select("div#_imageList > img").mapIndexed { i, element ->
-            Page(i, imageUrl = element.attr("data-url"))
-        }
+        val imageUrls = document.select("div#_imageList > img").map { it.attr("data-url") }
+        val pages = imageUrls.mapIndexed { i, url -> Page(i, imageUrl = url) }
+            .ifEmpty { fetchMotionToonPages(document) }
 
-        if (pages.isNotEmpty()) {
-            return pages
-        }
+        // The viewer embeds the episode's bgm tracks anchored to the images they start/stop on
+        document.selectFirst("script:containsData(__audioProperties__)")?.data()
+            ?.let { BGM_LIST_REGEX.find(it)?.groupValues?.get(1)?.parseAs<List<EpisodeBgm>>() }
+            ?.trackPerPage(imageUrls, pages.size)
+            ?.forEachIndexed { i, audioId -> pages[i].musicKey = audioId }
 
-        return fetchMotionToonPages(document)
+        return pages
+    }
+
+    // Signed media urls per audio id; eviction FIFO, a esta escala da igual
+    private val audioUrls = mutableMapOf<String, AudioInfo>()
+
+    override suspend fun getMusicRequest(page: Page): Request {
+        val audioId = page.musicKey!!
+        // Refetched before it expires mid-track
+        val audio = audioUrls[audioId]?.takeIf { Instant.fromEpochSeconds(it.expireTime) - Clock.System.now() > 5.minutes }
+            ?: run {
+                val tokenUrl = "https://apis.naver.com/audiocweb/audiocplayogwweb/play/audio".toHttpUrl().newBuilder()
+                    .addPathSegment(audioId)
+                    .addPathSegments("audio/token")
+                    .addQueryParameter("quality", "MIDDLE")
+                    .addQueryParameter("acceptCodecs", "AAC,MP3")
+                    .build()
+                val playToken = client.get(tokenUrl, Fetch.XHR.from("$mobileUrl/")).parseAs<ResultDto<AudioToken>>().result.playToken
+
+                @OptIn(ExperimentalEncodingApi::class)
+                val info = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(playToken).decodeToString().parseAs<PlayToken>().audioInfo
+                if (audioUrls.size >= 10) audioUrls.remove(audioUrls.keys.first())
+                info.also { audioUrls[audioId] = it }
+            }
+        return Request.Builder().url(audio.url).headers(headers).fetch(Fetch.MEDIA.from("$mobileUrl/")).build()
     }
 
     private suspend fun fetchMotionToonPages(document: Document): List<Page> {
@@ -425,3 +461,5 @@ abstract class Webtoons : KeiSource() {
         private val MOTION_TOON_PATH_REGEX = Regex("jpg:.*?'(.*?)\\{")
     }
 }
+
+private val BGM_LIST_REGEX = Regex("""episodeBgmList:\s*(\[(?:\{.*?\})?\])""")

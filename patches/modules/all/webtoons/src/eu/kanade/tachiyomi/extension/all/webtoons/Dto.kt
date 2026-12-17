@@ -28,18 +28,14 @@ class Episode(
     var chapterNumber = -1f
     var seasonNumber = 1
 
-    fun toSChapter(): SChapter = SChapter.create().apply {
-        url = viewerLink
-        name = buildString {
-            append(Parser.unescapeEntities(episodeTitle, false))
-            append(" (ch. ", chapterNumberFormat.format(this@Episode.chapterNumber), ")")
-            if (hasBgm) {
-                append(" ♫")
-            }
-        }
+    fun toSChapter(): SChapter = SChapter(
+        url = viewerLink,
+        name = "${Parser.unescapeEntities(episodeTitle, false)} (ch. ${chapterNumberFormat.format(chapterNumber)})",
+    ).apply {
         dateUpload = exposureDateMillis
         chapterNumber = this@Episode.chapterNumber
         thumbnail = this@Episode.thumbnail?.let { SChapter.Thumbnail("$THUMBNAIL_HOST$it?type=f160_151", 160.0 / 151) }
+        hasMusic = hasBgm
     }
 }
 
@@ -58,6 +54,31 @@ class MotionToonResponse(
 @Serializable
 class MotionToonAssets(
     val images: Map<String, String>,
+)
+
+// An entry of the viewer page's window.__audioProperties__.episodeBgmList: a track and the images it starts and stops on
+@Serializable
+class EpisodeBgm(
+    val audioId: String,
+    val playImageUrl: String,
+    val stopImageUrl: String,
+)
+
+@Serializable
+class AudioToken(
+    val playToken: String,
+)
+
+// playToken, base64-decoded
+@Serializable
+class PlayToken(
+    val audioInfo: AudioInfo,
+)
+
+@Serializable
+class AudioInfo(
+    val url: String,
+    val expireTime: Long,
 )
 
 // Episode thumbnails as the site's own episode list loads them: 160x151, cropped to fill

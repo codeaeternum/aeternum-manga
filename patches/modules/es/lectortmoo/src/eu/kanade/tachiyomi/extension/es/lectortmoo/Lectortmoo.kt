@@ -51,11 +51,11 @@ abstract class Lectortmoo : KeiSource() {
         )
     }
 
-    private fun MangaItemDto.toSManga() = SManga.create().apply {
-        url = slug
-        title = this@toSManga.title
-        thumbnailUrl = cover
-    }
+    private fun MangaItemDto.toSManga() = SManga(
+        url = slug,
+        title = title,
+        thumbnailUrl = cover,
+    )
 
     override suspend fun getMangaUpdate(
         manga: SManga,
@@ -67,10 +67,11 @@ abstract class Lectortmoo : KeiSource() {
         return SMangaUpdate(detail.toSManga(), detail.toChapterList())
     }
 
-    private fun MangaDetailDto.toSManga() = SManga.create().apply {
-        url = slug
-        title = this@toSManga.title
-        thumbnailUrl = cover
+    private fun MangaDetailDto.toSManga() = SManga(
+        url = slug,
+        title = title,
+        thumbnailUrl = cover,
+    ).apply {
         description = buildString {
             synopsis?.trim()?.takeIf { it.isNotEmpty() }?.let(::append)
             val altNames = listOfNotNull(titleEn, titleJa).filter { it.isNotBlank() }
@@ -86,9 +87,10 @@ abstract class Lectortmoo : KeiSource() {
     }
 
     private fun MangaDetailDto.toChapterList() = chapters.map { ch ->
-        SChapter.create().apply {
-            url = ch.slug
-            name = ch.title ?: "Capítulo ${ch.number.orEmpty()}"
+        SChapter(
+            url = ch.slug,
+            name = ch.title ?: "Capítulo ${ch.number.orEmpty()}",
+        ).apply {
             chapterNumber = ch.number?.toFloatOrNull() ?: -1f
             dateUpload = Instant.tryParse(ch.publishedAt)
         }

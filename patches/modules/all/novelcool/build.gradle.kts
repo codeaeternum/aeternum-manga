@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "NovelCool"
-    versionCode = 20
+    versionCode = 21
     contentWarning = ContentWarning.MIXED
 
     val subdomains = mapOf(

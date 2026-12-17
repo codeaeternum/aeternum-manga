@@ -34,11 +34,11 @@ class PopularComicDto(
 
     fun toSManga(): SManga? {
         val slug = slug ?: return null
-        return SManga.create().apply {
-            url = "/manhwa/$slug"
-            title = this@PopularComicDto.title ?: slug
-            thumbnailUrl = thumbnail
-        }
+        return SManga(
+            url = "/manhwa/$slug",
+            title = this@PopularComicDto.title ?: slug,
+            thumbnailUrl = thumbnail,
+        )
     }
 }
 
@@ -73,11 +73,11 @@ class LatestComicDto(
 
     fun toSManga(): SManga? {
         val slug = slug ?: return null
-        return SManga.create().apply {
-            url = "/manhwa/$slug"
-            title = this@LatestComicDto.title ?: slug
-            thumbnailUrl = thumbnail
-        }
+        return SManga(
+            url = "/manhwa/$slug",
+            title = this@LatestComicDto.title ?: slug,
+            thumbnailUrl = thumbnail,
+        )
     }
 }
 
@@ -99,11 +99,11 @@ class SearchComicDto(
 ) {
     fun toSManga(): SManga? {
         val slug = realId ?: id ?: return null
-        return SManga.create().apply {
-            url = "/manhwa/$slug"
-            title = this@SearchComicDto.title ?: altTitle ?: slug
-            thumbnailUrl = thumbnail
-        }
+        return SManga(
+            url = "/manhwa/$slug",
+            title = this@SearchComicDto.title ?: altTitle ?: slug,
+            thumbnailUrl = thumbnail,
+        )
     }
 }
 
@@ -127,10 +127,11 @@ class ComicDetailsDto(
 ) {
     val slug get() = realId ?: id
 
-    fun toSManga() = SManga.create().apply {
-        url = "/manhwa/$slug"
-        title = this@ComicDetailsDto.title ?: realTitle ?: slug
-        thumbnailUrl = thumbnail
+    fun toSManga() = SManga(
+        url = "/manhwa/$slug",
+        title = this@ComicDetailsDto.title ?: realTitle ?: slug,
+        thumbnailUrl = thumbnail,
+    ).apply {
         description = buildString {
             synopsis?.let { append(it) }
             val alternatives = (otherTitles + listOfNotNull(originalTitle, rawTitle)).distinct()
@@ -192,9 +193,10 @@ class ChapterDto(
                 ?.takeIf { it.isNotBlank() }
                 ?: return@mapNotNull null
 
-            SChapter.create().apply {
-                url = "/leer/$chapterId"
-                this.name = name
+            SChapter(
+                url = "/leer/$chapterId",
+                name = name,
+            ).apply {
                 chapterNumber = number
                 dateUpload = date ?: 0L
                 this.scanlators = listOfNotNull(scanlator)

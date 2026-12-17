@@ -12,6 +12,7 @@ import keiyoushi.source.model.Page
 import keiyoushi.source.model.SChapter
 import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
+import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.tryParseDate
 import kotlinx.serialization.json.JsonElement
@@ -101,15 +102,16 @@ abstract class LeerCapitulo : KeiSource() {
         return SMangaUpdate(document.mangaDetails(), document.chapterList())
     }
 
-    private fun Element.toSManga(nameSelector: String) = SManga.create().apply {
+    private fun Element.toSManga(nameSelector: String): SManga {
         val name = selectFirst(nameSelector)!!
-        setUrlWithoutDomain(name.absUrl("href"))
-        title = name.text()
-        thumbnailUrl = selectFirst("img")?.absUrl("src")
+        return SManga(
+            url = getUrlWithoutDomain(name.absUrl("href")),
+            title = name.text(),
+            thumbnailUrl = selectFirst("img")?.absUrl("src"),
+        )
     }
 
-    private fun Document.mangaDetails() = SManga.create().apply {
-        title = selectFirst("h1")!!.text()
+    private fun Document.mangaDetails() = SManga(url = "", title = selectFirst("h1")!!.text()).apply {
         thumbnailUrl = selectFirst(".lc-cover-lg img")?.absUrl("src")
 
         val altNames = selectFirst("h1 + p.lc-muted")?.text()
@@ -138,9 +140,10 @@ abstract class LeerCapitulo : KeiSource() {
         ?.children()?.lastOrNull()?.text()
 
     private fun Document.chapterList() = select("a.lc-chapter-row").map { element ->
-        SChapter.create().apply {
-            setUrlWithoutDomain(element.absUrl("href"))
-            name = element.selectFirst(".n")!!.text()
+        SChapter(
+            url = getUrlWithoutDomain(element.absUrl("href")),
+            name = element.selectFirst(".n")!!.text(),
+        ).apply {
             dateUpload = DATE_FORMAT.tryParseDate(element.selectFirst(".d")?.text(), ZoneOffset.UTC)
         }
     }

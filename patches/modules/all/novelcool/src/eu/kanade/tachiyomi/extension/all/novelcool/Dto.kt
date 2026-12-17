@@ -64,12 +64,12 @@ class MangaDto(
     // in case an endpoint ignores it
     val isTextNovel: Boolean get() = isNovel.flagIsTrue()
 
-    fun toSManga() = SManga.create().apply {
+    fun toSManga() = SManga(
         // The site urls need the slug and the API needs the id, so keep both.
-        url = "$bookId/$visitPath"
-        title = name
-        thumbnailUrl = cover
-    }
+        url = "$bookId/$visitPath",
+        title = name,
+        thumbnailUrl = cover,
+    )
 }
 
 @Serializable
@@ -94,10 +94,11 @@ class BookInfoDto(
     // detectable only through the first chapter's type: 0 means text.
     val isTextNovel: Boolean get() = firstChapterType.intValue() == 0
 
-    fun toSManga() = SManga.create().apply {
-        url = "$bookId/$visitPath"
-        title = name
-        thumbnailUrl = cover
+    fun toSManga() = SManga(
+        url = "$bookId/$visitPath",
+        title = name,
+        thumbnailUrl = cover,
+    ).apply {
         author = this@BookInfoDto.author?.trim()?.ifEmpty { null }
         artist = this@BookInfoDto.artist?.trim()?.ifEmpty { null }
         description = intro?.trim()
@@ -130,9 +131,10 @@ class ChapterDto(
 
     private val isLocked: Boolean get() = locked.flagIsTrue()
 
-    fun toSChapter() = SChapter.create().apply {
-        url = id
-        name = title
+    fun toSChapter() = SChapter(
+        url = id,
+        name = title,
+    ).apply {
         chapterNumber = orderId?.toFloatOrNull() ?: -1f
         dateUpload = lastModify?.toLongOrNull()?.times(1000) ?: 0L
     }

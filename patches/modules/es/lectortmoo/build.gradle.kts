@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "LectorTMOo"
-    versionCode = 24
+    versionCode = 25
     contentWarning = ContentWarning.NSFW
 
     source {

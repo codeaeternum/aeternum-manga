@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "HentaiMode"
-    versionCode = 21
+    versionCode = 22
     contentWarning = ContentWarning.NSFW
 
     source {

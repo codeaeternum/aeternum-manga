@@ -111,9 +111,10 @@ class Title(
     @ProtoNumber(4) val portraitImageUrl: String = "",
     @ProtoNumber(7) val language: Int = LANGUAGE_ENGLISH,
 ) {
-    fun toSManga(): SManga = SManga.create().apply {
-        url = "/titles/$titleId"
-        title = name
+    fun toSManga(): SManga = SManga(
+        url = "/titles/$titleId",
+        title = name,
+    ).apply {
         author = this@Title.author?.replace(" / ", ", ")
         artist = author
         thumbnailUrl = portraitImageUrl
@@ -204,9 +205,10 @@ class Chapter(
     // Expired chapters keep an entry in the list but lose their subtitle.
     val isExpired: Boolean get() = subTitle == null
 
-    fun toSChapter(): SChapter = SChapter.create().apply {
-        url = "/viewer/$chapterId"
-        name = "${this@Chapter.name} - $subTitle"
+    fun toSChapter(): SChapter = SChapter(
+        url = "/viewer/$chapterId",
+        name = "${this@Chapter.name} - $subTitle",
+    ).apply {
         chapterNumber = this@Chapter.name.substringAfter("#").toFloatOrNull() ?: -1f
         dateUpload = 1000L * startTimeStamp
         scanlators = listOf("MANGA Plus")

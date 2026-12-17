@@ -12,6 +12,7 @@ import keiyoushi.source.model.Page
 import keiyoushi.source.model.SChapter
 import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
+import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.tryParseZonedDateTime
 import kotlinx.coroutines.async
@@ -134,10 +135,11 @@ abstract class IkigaiMangas : KeiSource() {
         )
     }
 
-    private fun rankingCard(element: Element): SManga = SManga.create().apply {
+    private fun rankingCard(element: Element): SManga = SManga(
+        url = element.selectFirst(""".card-actions a[href^="/series/"]""")!!.seriesSlug(),
+        title = element.selectFirst(".card-title")!!.text(),
+    ).apply {
         thumbnailUrl = element.selectFirst("img")?.attr("abs:src")
-        title = element.selectFirst(".card-title")!!.text()
-        url = element.selectFirst(""".card-actions a[href^="/series/"]""")!!.seriesSlug()
     }
 
     override suspend fun getLatestMangaList(page: Int): MangasPage {
@@ -184,10 +186,11 @@ abstract class IkigaiMangas : KeiSource() {
         )
     }
 
-    private fun linkCard(element: Element, titleSelector: String): SManga = SManga.create().apply {
+    private fun linkCard(element: Element, titleSelector: String): SManga = SManga(
+        url = element.seriesSlug(),
+        title = element.selectFirst(titleSelector)!!.text(),
+    ).apply {
         thumbnailUrl = element.selectFirst("img")?.attr("abs:src")
-        title = element.selectFirst(titleSelector)!!.text()
-        url = element.seriesSlug()
     }
 
     private fun Element.seriesSlug(): String = attr("href").substringAfter("/series/").substringBefore("/")
@@ -251,9 +254,10 @@ abstract class IkigaiMangas : KeiSource() {
 
     private fun Document.parseMangaDetails(slug: String): SManga {
         val main = selectFirst("main")!!
-        return SManga.create().apply {
-            url = slug
-            title = main.selectFirst(".card-body .card-title")!!.text()
+        return SManga(
+            url = slug,
+            title = main.selectFirst(".card-body .card-title")!!.text(),
+        ).apply {
             thumbnailUrl = main.selectFirst("article.card figure > img")?.attr("abs:src")
             description = main.selectFirst(".card-body > p")?.text()
             genres = main.select(""".card-body > ul > li > a[href*="?generos"]""").map { it.text() }
@@ -269,9 +273,10 @@ abstract class IkigaiMangas : KeiSource() {
         else -> SManga.Status.UNKNOWN
     }
 
-    private fun chapterFromElement(element: Element): SChapter = SChapter.create().apply {
-        setUrlWithoutDomain(element.attr("abs:href"))
-        name = element.selectFirst(".card-title")!!.text()
+    private fun chapterFromElement(element: Element): SChapter = SChapter(
+        url = getUrlWithoutDomain(element.attr("abs:href")),
+        name = element.selectFirst(".card-title")!!.text(),
+    ).apply {
         dateUpload = DATE_FORMAT.tryParseZonedDateTime(
             element.selectFirst("time")?.attr("datetime")?.substringBeforeLast('(')?.trim(),
         )

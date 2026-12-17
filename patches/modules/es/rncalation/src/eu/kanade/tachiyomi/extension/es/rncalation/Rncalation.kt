@@ -16,6 +16,7 @@ import keiyoushi.source.model.Page
 import keiyoushi.source.model.SChapter
 import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
+import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
@@ -115,12 +116,12 @@ abstract class Rncalation :
             if (element.selectFirst("span.absolute.top-2.left-2")?.text()?.contains("Novel", ignoreCase = true) == true) {
                 return@mapNotNull null
             }
-            SManga.create().apply {
-                setUrlWithoutDomain(element.absUrl("href"))
+            SManga(
+                url = getUrlWithoutDomain(element.absUrl("href")),
                 title = element.selectFirst("p.leading-snug")?.text()?.trim()
-                    ?: element.selectFirst("img")?.attr("alt")?.trim().orEmpty()
-                thumbnailUrl = element.selectFirst("img")?.attr("abs:src")
-            }
+                    ?: element.selectFirst("img")?.attr("alt")?.trim().orEmpty(),
+                thumbnailUrl = element.selectFirst("img")?.attr("abs:src"),
+            )
         }
         // The "next" arrow is the last .page-btn--nav and is an <a> only while
         // a following page exists (a disabled <span> on the last page).
@@ -148,7 +149,7 @@ abstract class Rncalation :
             else -> null
         } ?: return null
 
-        return fetchMangaDetails(SManga.create().apply { this.url = mangaPath })
+        return fetchMangaDetails(SManga(url = mangaPath, title = ""))
     }
 
     // Details live on the ficha; the full chapter list comes from the
@@ -220,20 +221,18 @@ abstract class Rncalation :
         val link = takeIf { tagName() == "a" && attr("href").startsWith("/leer/") }
             ?: selectFirst("a[href^='/leer/']")
 
-        return SChapter.create().apply {
-            if (link != null) {
-                setUrlWithoutDomain(link.absUrl("href"))
-                name = label
-            } else if (attr("data-cuty-unlock") == "1") {
-                // Ad-locked rows are <button> without href; the reader hash is
-                // resolved at read time through the cuty API using the chapter id.
-                url = "$mangaUrl?chapter=${attr("data-chapter-id")}"
-                name = "🔒 $label"
-            } else {
-                url = mangaUrl
+        val (chapterUrl, name) = when {
+            link != null -> getUrlWithoutDomain(link.absUrl("href")) to label
+            // Ad-locked rows are <button> without href; the reader hash is
+            // resolved at read time through the cuty API using the chapter id.
+            attr("data-cuty-unlock") == "1" -> "$mangaUrl?chapter=${attr("data-chapter-id")}" to "🔒 $label"
+            else -> {
                 val icon = if (selectFirst(".lucide-clock") != null) "⏳ " else "🔒 "
-                name = icon + label
+                mangaUrl to icon + label
             }
+        }
+
+        return SChapter(url = chapterUrl, name = name).apply {
             chapterNumber = attr("data-chapter-num").toFloatOrNull() ?: -1f
             val ts = attr("data-ts").ifEmpty { selectFirst("[data-ts]")?.attr("data-ts").orEmpty() }
             dateUpload = Instant.tryParse(ts)
