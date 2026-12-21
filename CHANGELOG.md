@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- Rncalation 1.6.18 -> 1.6.19
+
 ## 2026-12-17
 
 - MANGA Plus by SHUEISHA 1.6.10 -> 1.6.11

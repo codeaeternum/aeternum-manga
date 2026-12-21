@@ -305,13 +305,13 @@
         "name": "Rncalation",
         "package_name": "eu.kanade.tachiyomi.extension.es.rncalation",
         "resources": {
-          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.rncalation-v1.6.18.apk",
+          "apk_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/apk/tachiyomi-es.rncalation-v1.6.19.apk",
           "icon_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/icon/eu.kanade.tachiyomi.extension.es.rncalation.png",
-          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.rncalation-v1.6.18.jar"
+          "jar_url": "https://raw.githubusercontent.com/codeaeternum/aeternum-manga/main/jar/tachiyomi-es.rncalation-v1.6.19.jar"
         },
         "extension_lib": "1.6",
-        "version_code": "106018",
-        "version_name": "1.6.18",
+        "version_code": "106019",
+        "version_name": "1.6.19",
         "content_warning": 2,
         "sources": [
           {

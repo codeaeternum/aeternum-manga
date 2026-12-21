@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "Rncalation"
-    versionCode = 18
+    versionCode = 19
     contentWarning = ContentWarning.MIXED
 
     source {
