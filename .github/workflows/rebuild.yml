@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   rebuild:
     runs-on: ubuntu-latest
@@ -46,9 +50,9 @@ jobs:
 
       - name: Android SDK platform 37
         run: |
-          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sed -n '1p' || true)"
           [ -n "$SDKMANAGER" ] || SDKMANAGER="$ANDROID_HOME/tools/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-37.0"
           # Algunas cadenas AGP buscan "android-37" a secas — alias barato.
           ln -sfn "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"

@@ -13,6 +13,10 @@ permissions:
 env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -25,7 +29,7 @@ jobs:
         id: health
         run: |
           echo "== Intento 1 ==" | tee health-result.txt
-          if ./healthcheck.sh | tee -a health-result.txt; then
+          if ./healthcheck.sh 2>&1 | tee -a health-result.txt; then
             echo "status=ok" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -34,7 +38,7 @@ jobs:
             echo "== Falló el intento 1 — reintento único tras 60s =="
           } | tee -a health-result.txt
           sleep 60
-          if ./healthcheck.sh | tee -a health-result.txt; then
+          if ./healthcheck.sh 2>&1 | tee -a health-result.txt; then
             echo "status=ok" >> "$GITHUB_OUTPUT"
           else
             echo "status=fail" >> "$GITHUB_OUTPUT"
@@ -72,7 +76,7 @@ jobs:
           # Acota el fetch si la negociación shallow no encuentra frontera común
           git -C ext-src config remote.upstream.promisor true
           git -C ext-src config remote.upstream.partialclonefilter blob:none
-          if timeout 600 ./check-upstream.sh | tee upstream-result.txt; then
+          if timeout 600 ./check-upstream.sh 2>&1 | tee upstream-result.txt; then
             echo "status=ok" >> "$GITHUB_OUTPUT"
           else
             echo "status=no-verificado" >> "$GITHUB_OUTPUT"

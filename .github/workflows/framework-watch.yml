@@ -10,6 +10,10 @@ permissions:
   contents: read
   issues: write
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -49,7 +53,7 @@ jobs:
           BODY="El framework de keiyoushi (commit pin \`$PIN\`) diverge de \`main\` en archivos de build:
 
           \`\`\`
-          $(cat framework-diff.txt | head -50)
+          $(head -n 50 framework-diff.txt)
           \`\`\`
 
           Revisar si conviene actualizar el pin en \`PIN\`."

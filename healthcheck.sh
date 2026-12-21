@@ -5,6 +5,7 @@ set -uo pipefail
 
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 FAILURES=()
+WARNINGS=()
 
 check() { # name, url, expected_code, [grep-pattern]
   local name="$1" url="$2" want="$3" pat="${4:-}"
@@ -26,9 +27,41 @@ check() { # name, url, expected_code, [grep-pattern]
   fi
 }
 
-# LectorTMOo + TuMangaHentai (API propia compartida)
-check "LectorTMOo API"    "https://lectortmo.online/api/mangas?page=1"   200 '"data"'
-check "TuMangaHentai API" "https://tumangahentai.com/api/mangas?page=1"  200 '"data"'
+# LectorTMOo + TuMangaHentai: una sola request prueba API + extracción de cover.
+# Cloudflare desafía con 403 a IPs sin cf_clearance (especialmente runners de CI);
+# 403 se registra como WARN, pero cualquier otro error (000/5xx/404/JSON roto/CDN != 200) es FAILURE.
+tmo_check() { # name, url, img_regex
+  local name="$1" url="$2" rx="$3"
+  local code body try img cdn_code
+  for try in 1 2; do
+    body=$(curl -sL --max-time 20 -A "$UA" -w '\n%{http_code}' "$url") || body=$'\n000'
+    code="${body##*$'\n'}"
+    [[ "$code" == "200" || "$code" != "403" && "$code" != "000" && "$code" != "429" && "$code" != "503" ]] && break
+    sleep 4
+  done
+  if [[ "$code" == "403" ]]; then
+    WARNINGS+=("$name: HTTP 403 Cloudflare (ambiental sin cf_clearance) — $url")
+    return
+  fi
+  if [[ "$code" != "200" ]]; then
+    FAILURES+=("$name API: HTTP $code (esperado 200) — $url")
+    return
+  fi
+  if ! grep -q '"data"' <<< "$body"; then
+    FAILURES+=("$name API: respuesta sin patrón esperado (\"data\") — $url")
+    return
+  fi
+  img=$(grep -oE "$rx" <<< "$body" | sed -n '1p' | sed 's|\\/|/|g')
+  if [[ -z "$img" ]]; then
+    FAILURES+=("$name img: no se extrajo URL de imagen")
+    return
+  fi
+  cdn_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" "$img")
+  [[ "$cdn_code" == "200" ]] || FAILURES+=("$name CDN: HTTP $cdn_code — $img")
+}
+
+tmo_check "LectorTMOo"    "https://lectortmo.online/api/mangas?page=1"   'https:\\/\\/cdn\.lectortmoo\.com[^"]+'
+tmo_check "TuMangaHentai" "https://tumangahentai.com/api/mangas?page=1"  'https:\\/\\/cdn\.tmohentaii\.com[^"]+'
 
 # ManhwaWeb (backend Railway)
 check "ManhwaWeb API"     "https://api.manhwaweb.com/manhwa/nuevos" 200
@@ -38,9 +71,9 @@ IKIGAI_LANDING=$(curl -sL --max-time 20 -A "$UA" "https://ikigaimangas.com")
 if ! grep -q "Ir al sitio" <<< "$IKIGAI_LANDING"; then
   FAILURES+=("Ikigai: landing sin botón 'Ir al sitio'")
 else
-  CHUNK=$(grep -oE 'on:click="[^"]+\.js#[^"]+"' <<< "$IKIGAI_LANDING" | head -1 | grep -oE '[^"]+\.js')
+  CHUNK=$(grep -oE 'on:click="[^"]+\.js#[^"]+"' <<< "$IKIGAI_LANDING" | sed -n '1p' | grep -oE '[^"]+\.js')
   if [[ -n "$CHUNK" ]]; then
-    ACTIVE=$(curl -sL --max-time 20 -A "$UA" "https://ikigaimangas.com/build/$CHUNK" | grep -oE 'i\("https://[^"]+"' | head -1 | grep -oE 'https://[^"]+')
+    ACTIVE=$(curl -sL --max-time 20 -A "$UA" "https://ikigaimangas.com/build/$CHUNK" | grep -oE 'i\("https://[^"]+"' | sed -n '1p' | grep -oE 'https://[^"]+')
     if [[ -z "$ACTIVE" ]]; then
       FAILURES+=("Ikigai: no se extrajo dominio activo del chunk $CHUNK")
     else
@@ -78,7 +111,7 @@ check "Webtoons"          "https://www.webtoons.com/es/ranking/trending" 200 'we
 img_check() { # name, list_url, referer(""=none), url_regex
   local name="$1" url="$2" ref="$3" rx="$4" img code
   img=$(curl -sL --max-time 20 -A "$UA" "$url" \
-        | grep -oE "$rx" | head -1 | sed 's|\\/|/|g')
+        | grep -oE "$rx" | sed -n '1p' | sed 's|\\/|/|g')
   [[ -n "$img" ]] || { FAILURES+=("$name: no se extrajo URL de imagen"); return; }
   if [[ -n "$ref" ]]; then
     code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" -e "$ref" "$img")
@@ -88,12 +121,10 @@ img_check() { # name, list_url, referer(""=none), url_regex
   [[ "$code" == "200" ]] || FAILURES+=("$name CDN: HTTP $code — $img")
 }
 
-img_check "LectorTMOo img"    "https://lectortmo.online/api/mangas?page=1"  ""                            'https:\\/\\/cdn\.lectortmoo\.com[^"]+'
-img_check "TuMangaHentai img" "https://tumangahentai.com/api/mangas?page=1" ""                            'https:\\/\\/cdn\.tmohentaii\.com[^"]+'
 img_check "ManhwaWeb img"     "https://api.manhwaweb.com/manhwa/nuevos"     "https://manhwaweb.com/"      'https://img[0-9]mw\.xyz[^"]+'
 # LeerCapitulo: covers son rutas relativas /covers/... en el dominio principal
 LC_IMG=$(curl -sL --max-time 20 -A "$UA" "https://www.leercapitulo.co/" \
-  | grep -oE 'src="/covers/[^"]+\.(jpg|webp|png)[^"]*"' | head -1 | cut -d'"' -f2)
+  | grep -oE 'src="/covers/[^"]+\.(jpg|webp|png)[^"]*"' | sed -n '1p' | cut -d'"' -f2)
 if [[ -z "$LC_IMG" ]]; then
   FAILURES+=("LeerCapitulo img: no se extrajo URL")
 else
@@ -105,7 +136,7 @@ img_check "HentaiMode img"    "https://hentaimode.com/"                     ""  
 # Rncalation: covers en el fragmento API — antes rutas relativas /uploads/covers/...,
 # ahora absolutas en el subdominio CDN uploads.rncalation.online; aceptar ambas.
 RN_IMG=$(curl -s --max-time 20 -A "$UA" "https://rncalation.online/api/chapters/recent?offset=0&limit=10" \
-  | grep -oE 'src="(https://uploads\.rncalation\.online)?/uploads/covers/[^"]+\.(jpg|jpeg|png|webp)[^"]*"' | head -1 | cut -d'"' -f2)
+  | grep -oE 'src="(https://uploads\.rncalation\.online)?/uploads/covers/[^"]+\.(jpg|jpeg|png|webp)[^"]*"' | sed -n '1p' | cut -d'"' -f2)
 if [[ -z "$RN_IMG" ]]; then
   FAILURES+=("Rncalation img: no se extrajo URL")
 else
@@ -118,7 +149,7 @@ fi
 # 1ª request espera el stub mv-verifying + Set-Cookie; la 2ª con la cookie
 # debe devolver la página real — si el gate cambia, el interceptor se rompe.
 RN_HEADERS=$(mktemp "${TMPDIR:-/tmp}/rn-headers.XXXXXX"); RN_STUB=$(curl -s -D "$RN_HEADERS" --max-time 20 -A "$UA" "https://rncalation.online/")
-RN_CK=$(grep -i "set-cookie" "$RN_HEADERS" | grep -oE 'mv_ck=[^;]+' | head -1)
+RN_CK=$(grep -i "set-cookie" "$RN_HEADERS" | grep -oE 'mv_ck=[^;]+' | sed -n '1p')
 if [[ -z "$RN_CK" ]] || ! grep -q "mv-verifying" <<< "$RN_STUB"; then
   FAILURES+=("Rncalation gate: no llegó el stub mv_ck (¿gate desactivado o roto?)")
 else
@@ -134,7 +165,7 @@ img_check "Webtoons img"      "https://www.webtoons.com/es/ranking/trending" "ht
 NC_IMG=$(curl -s --max-time 20 -A "$UA" -X POST "https://api.novelcool.com/elite/hot/" \
   -H "Content-Type: application/json" \
   -d '{"appId":"202201290625004","secret":"c73a8590641781f203660afca1d37ada","lang":"es"}' \
-  | grep -oE 'https:\\/\\/img\.novelcool\.com[^"]+' | head -1 | sed 's|\\/|/|g')
+  | grep -oE 'https:\\/\\/img\.novelcool\.com[^"]+' | sed -n '1p' | sed 's|\\/|/|g')
 if [[ -z "$NC_IMG" ]]; then
   FAILURES+=("NovelCool img: no se extrajo URL")
 else
@@ -142,8 +173,16 @@ else
   [[ "$code" == "200" ]] || FAILURES+=("NovelCool CDN: HTTP $code — $NC_IMG")
 fi
 
+if [[ ${#WARNINGS[@]} -gt 0 ]]; then
+  printf '%s\n' "AVISOS (${#WARNINGS[@]}):" "${WARNINGS[@]}"
+fi
+
 if [[ ${#FAILURES[@]} -eq 0 ]]; then
-  echo "OK — las 9 fuentes responden"
+  if [[ ${#WARNINGS[@]} -gt 0 ]]; then
+    echo "OK — fuentes operativas (${#WARNINGS[@]} aviso(s) Cloudflare)"
+  else
+    echo "OK — las 9 fuentes responden"
+  fi
   exit 0
 fi
 printf '%s\n' "FALLOS (${#FAILURES[@]}):" "${FAILURES[@]}"
