@@ -203,13 +203,14 @@ print(json.dumps({
 PY
 ) || { FAILURES+=("NovelCool API: no se pudo leer el payload del módulo"); return; }
 
-  for try in 1 2 3; do
-    body=$(curl -sS --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors \
-      -A "$UA" -X POST "https://api.novelcool.com/elite/hot/" \
-      -H "Content-Type: application/json" -d "$payload" -w '\n%{http_code}') || body=$'\n000'
-    api_code="${body##*$'\n'}"
-    body="${body%$'\n'*}"
-    parsed=$(python3 -c '
+  for try in 1 2; do
+    for api in "https://api.novelcool.com/elite/hot/" "http://api.novelcool.com/elite/hot/"; do
+      body=$(curl -sS --max-time 15 \
+        -A "$UA" -X POST "$api" \
+        -H "Content-Type: application/json" -d "$payload" -w '\n%{http_code}') || body=$'\n000'
+      api_code="${body##*$'\n'}"
+      body="${body%$'\n'*}"
+      parsed=$(python3 -c '
 import json, sys
 raw = sys.stdin.read()
 try:
@@ -228,16 +229,21 @@ cover = ""
 for item in items:
     if isinstance(item, dict) and isinstance(item.get("cover"), str):
         cover = item["cover"].replace("\\/", "/")
-        if cover.startswith("https://img.novelcool.com"):
+        if "img.novelcool.com" in cover:
             break
 print(cover or "no-img")
 ' <<< "$body")
-    if [[ "$api_code" == "200" && "$parsed" == https://img.novelcool.com* ]]; then
-      img="$parsed"
-      cdn_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" "$img")
-      [[ "$cdn_code" == "200" ]] && return
-    fi
-    sleep 5
+      if [[ "$api_code" == "200" && "$parsed" == *img.novelcool.com* ]]; then
+        img="$parsed"
+        cdn_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" "$img")
+        if [[ "$cdn_code" != "200" && "$img" == https://img.novelcool.com* ]]; then
+          img="${img/https:/http:}"
+          cdn_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -A "$UA" "$img")
+        fi
+        [[ "$cdn_code" == "200" ]] && return
+      fi
+    done
+    sleep 3
   done
   if [[ "$api_code" != "200" ]]; then
     FAILURES+=("NovelCool API: HTTP $api_code (esperado 200)")
