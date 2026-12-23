@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "Ikigai Mangas"
-    versionCode = 63
+    versionCode = 64
     contentWarning = ContentWarning.MIXED
 
     source {
