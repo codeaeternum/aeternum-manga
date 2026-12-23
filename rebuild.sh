@@ -18,9 +18,26 @@ fi
 
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-export KEY_STORE_PASSWORD=tachimanga-repo
-export ALIAS=repo
-export KEY_PASSWORD=tachimanga-repo
+
+# La firma sale del entorno o de un archivo local fuera del repo.
+# Nunca hardcodear KEY_STORE_PASSWORD / ALIAS / KEY_PASSWORD aquí.
+SIGNING_ENV="${AETERNUM_SIGNING_ENV:-$HOME/.config/aeternum-manga/signing.env}"
+if [[ -f "$SIGNING_ENV" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$SIGNING_ENV"
+  set +a
+fi
+missing=()
+for v in KEY_STORE_PASSWORD ALIAS KEY_PASSWORD; do
+  [[ -n "${!v:-}" ]] || missing+=("$v")
+done
+if (( ${#missing[@]} )); then
+  echo "rebuild abortado: faltan variables de firma: ${missing[*]}" >&2
+  echo "Expórtalas o defínelas en \$HOME/.config/aeternum-manga/signing.env" >&2
+  exit 1
+fi
+export KEY_STORE_PASSWORD ALIAS KEY_PASSWORD
 
 # Auto-bump de versionCode en módulos cuyo código cambió
 python3 "$HERE/version-bump.py"
@@ -56,3 +73,5 @@ cd "$HERE"
 # Mismo gate que CI: firma + refs android vs stubs de Tachimanga.
 python3 verify-jars.py
 python3 build-repo.py
+# Lo que Tachimanga descarga de verdad: jars referenciados por index.json.
+python3 verify-jars.py --published

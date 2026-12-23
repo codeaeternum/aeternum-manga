@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout repo (aeternum-manga)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           path: aeternum-manga
 
@@ -124,6 +124,10 @@ jobs:
       - name: Regenerate repo index
         working-directory: aeternum-manga
         run: python3 build-repo.py
+
+      - name: Verify published jars
+        working-directory: aeternum-manga
+        run: python3 verify-jars.py --published
 
       - name: Commit and push if changed
         working-directory: aeternum-manga
