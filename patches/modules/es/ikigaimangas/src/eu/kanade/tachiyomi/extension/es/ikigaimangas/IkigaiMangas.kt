@@ -14,6 +14,7 @@ import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
+import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParseZonedDateTime
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -283,22 +284,58 @@ abstract class IkigaiMangas : KeiSource() {
     }
 
     override suspend fun getPageList(chapter: SChapter): List<Page> {
+        discoverActiveDomain()
+        val chapterId = chapter.url.substringAfter("/capitulo/").substringBefore("/")
+        // The reader now serves the page list from /rv/p/ once a reader pass
+        // cookie is present. Without that pass the endpoint returns pages:null
+        // and the chapter document redirects to /rv/v/.
+        val images = fetchReaderPages(chapter, chapterId) ?: scrapeChapterPages(chapter)
+        // The blob can carry previews of adjacent chapters, so prefer URLs
+        // scoped to this chapter's id.
+        val pages = images.filter { "/$chapterId/" in it }.ifEmpty { images }
+        return pages.mapIndexed { index, url -> Page(index, imageUrl = url) }
+    }
+
+    private suspend fun fetchReaderPages(chapter: SChapter, chapterId: String): List<String>? {
+        val chapterUrl = "$activeBaseUrl${chapter.url}"
+        val url = "$activeBaseUrl/rv/p/".toHttpUrl().newBuilder()
+            .addQueryParameter("c", chapterId)
+            .build()
+        return runCatching {
+            client.get(url, siteHeaders(), Fetch.XHR.from(chapterUrl))
+                .parseAs<PagesDto>()
+                .pageUrls()
+                ?.map(::normalizePageUrl)
+                ?.filter(::isChapterPageUrl)
+                ?.distinct()
+                ?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
+    private suspend fun scrapeChapterPages(chapter: SChapter): List<String> {
         var document = fetchDocument("$activeBaseUrl${chapter.url}".toHttpUrl())
         if (document.selectFirst("button > span:contains(permitir nsfw)") != null) {
             // Gated chapter served despite the cookie (stale domain hop): retry once.
             document = fetchDocument("$activeBaseUrl${chapter.url}".toHttpUrl())
         }
-        // Pages are never SSR'd as <img>; their CDN URLs only appear inside the
-        // serialized Qwik state blob, in order. The blob can carry previews of
-        // adjacent chapters, so prefer URLs scoped to this chapter's id.
-        val images = PAGE_URL_REGEX.findAll(document.html())
-            .map { it.value }
-            .distinct()
-            .toList()
-        val chapterId = chapter.url.substringAfter("/capitulo/").substringBefore("/")
-        val pages = images.filter { "/$chapterId/" in it }.ifEmpty { images }
-        return pages.mapIndexed { index, url -> Page(index, imageUrl = url) }
+        // When the chapter document is still served, page URLs live in the
+        // serialized Qwik state rather than as <img> tags. The CDN host moved
+        // from *.ikigaimangas.cloud to img3.1ikvisim.site, so match the
+        // /series/<id>/<chapter>/ path on whichever host the reader publishes.
+        return pageUrlsFromHtml(document.html())
     }
+
+    private fun pageUrlsFromHtml(html: String): List<String> = PAGE_URL_REGEX
+        .findAll(html.replace("\\/", "/"))
+        .map { normalizePageUrl(it.value) }
+        .filter(::isChapterPageUrl)
+        .distinct()
+        .toList()
+
+    private fun normalizePageUrl(url: String): String = url.replace("\\/", "/").trim()
+
+    private fun isChapterPageUrl(url: String): Boolean =
+        url.startsWith("http") && "rs:fill" !in url && PAGE_URL_REGEX.containsMatchIn(url)
 
     override fun getImageRequest(page: Page): Request = super.getImageRequest(page).newBuilder()
         .header("Referer", "$activeBaseUrl/")
@@ -322,7 +359,9 @@ abstract class IkigaiMangas : KeiSource() {
         private const val NSFW_COOKIE = "is-adult-enabled"
         private const val CHAPTER_SELECTOR = "section.card > ul.grid a.card"
         private val DOMAIN_REGEX = Regex("""i\("(https://[^"]+)""")
-        private val PAGE_URL_REGEX = Regex("""https://[a-z0-9]+\.ikigaimangas\.cloud/series/\d+/\d+/[^"\\\s]+""")
+        // Host-agnostic: pages moved image3.ikigaimangas.cloud → img3.1ikvisim.site.
+        // Cover URLs use signed imgproxy paths and do not contain /series/<id>/<chapter>/.
+        private val PAGE_URL_REGEX = Regex("""https://[a-z0-9.-]+/series/\d+/\d+/[^"'\\\s<>]+""")
         private val SERIES_SLUG_REGEX = Regex("""","([a-z0-9]+(?:-[a-z0-9]+)*)","(comic|manga|novel)""")
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("EEE MMM dd yyyy HH:mm:ss 'GMT'Z", Locale.ENGLISH)
     }
