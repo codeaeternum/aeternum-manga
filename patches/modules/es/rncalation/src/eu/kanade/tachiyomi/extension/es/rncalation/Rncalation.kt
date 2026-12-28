@@ -214,9 +214,11 @@ abstract class Rncalation :
         val mangaPath = when {
             segments.getOrNull(0) == "comics" -> segments.getOrNull(1)?.let { "/comics/$it" }
             // Reader pages carry a "Volver" backlink to the series ficha.
+            // Live markup uses both relative /comics/ and absolute site URLs.
             segments.getOrNull(0) == "leer" -> client.get(baseUrl + url.encodedPath, Fetch.DOCUMENT).asJsoup()
-                .selectFirst("a.bar-back-link[href^='/comics/']")
-                ?.attr("href")
+                .select("a.bar-back-link")
+                .firstOrNull { it.isSitePath("/comics/") }
+                ?.sitePath()
             else -> null
         } ?: return null
 
@@ -298,15 +300,16 @@ abstract class Rncalation :
         ensureSuccess = false,
     ).use { it.code == 401 }
 
-    // Row variants carrying data-chapter-*: readable = <a href="/leer/hash">,
-    // paywalled = <a href="/auth/login?redirect=…"> (lock icon), early-access =
+    // Row variants carrying data-chapter-*: readable = <a href="/leer/hash">
+    // or the same path as an absolute site URL, paywalled =
+    // <a href="/auth/login?redirect=…"> (lock icon), early-access =
     // <div> with a subscription link (clock icon). Only /leer/ links are
     // readable; gated rows keep the manga URL so opening them lands on the
     // ficha where the chapter can be unlocked in WebView.
     private fun Element.toSChapter(mangaUrl: String): SChapter {
         val label = attr("data-chapter-label").trim()
-        val link = takeIf { tagName() == "a" && attr("href").startsWith("/leer/") }
-            ?: selectFirst("a[href^='/leer/']")
+        val link = takeIf { tagName() == "a" && isSitePath("/leer/") }
+            ?: select("a").firstOrNull { it.isSitePath("/leer/") }
 
         val (chapterUrl, name) = when {
             link != null -> getUrlWithoutDomain(link.absUrl("href")) to label
@@ -377,6 +380,26 @@ abstract class Rncalation :
         }
         return if (first.isSuccessful) first.parseAs<CutyStartResponse>().hash else first.use { null }
     }
+
+    // Accept relative (/leer/, /comics/) and absolute site hrefs. Off-host
+    // URLs stay ignored so a third-party link cannot be treated as readable.
+    private fun Element.sitePath(): String? {
+        val href = attr("href").trim()
+        if (href.isEmpty()) return null
+        val abs = absUrl("href").ifBlank { href }
+        val resolved = when {
+            abs.startsWith("https://") || abs.startsWith("http://") -> abs
+            abs.startsWith("//") -> "https:$abs"
+            abs.startsWith("/") -> baseUrl + abs
+            href.startsWith("/") -> baseUrl + href
+            else -> return null
+        }
+        val parsed = runCatching { resolved.toHttpUrl() }.getOrNull() ?: return null
+        if (parsed.host != baseUrl.toHttpUrl().host) return null
+        return parsed.encodedPath
+    }
+
+    private fun Element.isSitePath(prefix: String): Boolean = sitePath()?.startsWith(prefix) == true
 
     private fun String?.toStatus() = when (this?.lowercase()) {
         "en emisión", "en emision", "ongoing" -> SManga.Status.ONGOING
