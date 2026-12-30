@@ -19,7 +19,10 @@ Las clases de PREFS_ANDROID_REFS solo aparecen en es.rncalation (unico modulo
 ConfigurableSource): se toleran solo ahi; con --strict-prefs fallan siempre.
 Asi, un modulo nuevo que cuele prefs/WebView/android.graphics rompe CI.
 
-Uso:  python3 verify-jars.py [--strict-prefs] [-v]
+Uso:  python3 verify-jars.py [--published] [--strict-prefs] [-v]
+  default      verifica los jars recien compilados en ~/.aeternum-ext-build/
+               y exige que coincidan con el versionCode de patches/modules/
+  --published  verifica los jars que index.json sirve a Tachimanga (jar/)
 Requiere jdeps (JDK): $JAVA_HOME/bin/jdeps o jdeps en PATH.
 Exit 0 si todos los jars pasan; 1 si alguno falla o no hay jars.
 """
@@ -126,6 +129,10 @@ def find_build_dir(module: str) -> Path:
     return p if p.exists() else SRC_ROOT / module.replace(".", "/") / "build"
 
 
+VC_RE = re.compile(r"versionCode\s*=\s*(\d+)")
+PKG_PREFIX = "eu.kanade.tachiyomi.extension."
+
+
 def expected_modules() -> set[str]:
     """Los modulos canonicos: patches/modules/<lang>/<name> -> <lang>.<name>.
 
@@ -133,23 +140,30 @@ def expected_modules() -> set[str]:
     (info-json ausente o glob fallado): la lista esperada viene del disco,
     no solo de lo que el build decidio emitir.
     """
-    return {
-        f"{lang.name}.{mod.name}"
-        for lang in (HERE / "patches" / "modules").iterdir()
-        if lang.is_dir()
-        for mod in lang.iterdir()
-        if mod.is_dir()
-    }
+    return set(expected_versions())
 
 
-def discover_jars() -> tuple[list[dict], set[str]]:
-    """Un jar por modulo, emparejado por versionName (como build-repo.py).
+def expected_versions() -> dict[str, str]:
+    """versionName canonico por modulo, derivado del versionCode en patches/."""
+    versions: dict[str, str] = {}
+    root = HERE / "patches" / "modules"
+    for gradle in sorted(root.glob("*/*/build.gradle.kts")):
+        module = f"{gradle.parent.parent.name}.{gradle.parent.name}"
+        match = VC_RE.search(gradle.read_text(encoding="utf-8"))
+        if not match:
+            raise SystemExit(f"!! {module}: sin versionCode en {gradle}")
+        versions[module] = f"1.6.{int(match.group(1))}"
+    return versions
 
-    El dir de salida acumula builds viejos; el keiyoushi-source-info.json
-    marca cual es el que se publicaria. Devuelve (jars encontrados,
-    modulos esperados sin jar) — el caller falla si falta alguno.
+
+def discover_build_jars() -> tuple[list[dict], set[str], list[str]]:
+    """Jars recien compilados, exigiendo la version canonica de patches/.
+
+    El dir de salida acumula builds viejos. Un keiyoushi-source-info.json
+    desfasado (p.ej. un rebuild local no publicado) no debe dar OK sobre
+    un jar que Tachimanga no va a ver.
     """
-    expected = expected_modules()
+    expected = expected_versions()
     info_files = {}
     for info_file in sorted(EXT_BUILD.glob(f"_*/{INFO_GLOB}")) + sorted(
         SRC_ROOT.glob(f"*/*/build/{INFO_GLOB}")
@@ -157,7 +171,7 @@ def discover_jars() -> tuple[list[dict], set[str]]:
         mod = json.loads(info_file.read_text(encoding="utf-8"))["module"]
         info_files.setdefault(mod, info_file)
 
-    found, missing = [], set(expected)
+    found, missing, problems = [], set(expected), []
     for info_file in info_files.values():
         info = json.loads(info_file.read_text(encoding="utf-8"))
         module = info["module"]
@@ -167,19 +181,59 @@ def discover_jars() -> tuple[list[dict], set[str]]:
             # Artefacto residual de un modulo ya retirado: no se publica.
             print(f"-- {module}: sin patches/modules correspondiente, ignorado")
             continue
-        ver = info["versionName"]
+        want = expected[module]
+        got = info.get("versionName")
+        if got != want:
+            problems.append(
+                f"{module}: build local v{got} != patches v{want} "
+                "(recompila o limpia ~/.aeternum-ext-build)"
+            )
+            missing.discard(module)
+            continue
         jars = sorted(
-            find_build_dir(module).glob(f"outputs/jar/release/*-v{ver}.jar")
+            find_build_dir(module).glob(f"outputs/jar/release/*-v{want}.jar")
         )
         if not jars:
             print(
-                f"!! {module}: falta jar v{ver} en {find_build_dir(module)}",
+                f"!! {module}: falta jar v{want} en {find_build_dir(module)}",
                 file=sys.stderr,
             )
             continue
         missing.discard(module)
-        found.append({"module": module, "version": ver, "jar": jars[0]})
-    return found, missing
+        found.append({"module": module, "version": want, "jar": jars[0]})
+    return found, missing, problems
+
+
+def discover_published_jars() -> tuple[list[dict], set[str], list[str]]:
+    """Jars que index.json sirve a Tachimanga desde jar/."""
+    expected = expected_versions()
+    index = json.loads((HERE / "index.json").read_text(encoding="utf-8"))
+    found, missing, problems = [], set(expected), []
+    for ext in index.get("extension_list", {}).get("extensions", []):
+        pkg = ext.get("package_name", "")
+        if not pkg.startswith(PKG_PREFIX):
+            problems.append(f"index.json: package_name inesperado ({pkg})")
+            continue
+        module = pkg[len(PKG_PREFIX) :]
+        if module in SKIP_MODULES:
+            continue
+        if module not in expected:
+            problems.append(f"{module}: publicado pero sin patches/modules")
+            continue
+        want = expected[module]
+        got = str(ext.get("version_name") or "")
+        jar_name = str(ext.get("resources", {}).get("jar_url", "")).rsplit("/", 1)[-1]
+        jar = HERE / "jar" / jar_name
+        if got != want:
+            problems.append(f"{module}: index v{got} != patches v{want}")
+        if not jar_name or not jar.is_file():
+            print(f"!! {module}: falta jar publicado {jar_name}", file=sys.stderr)
+            continue
+        if f"-v{want}.jar" not in jar_name:
+            problems.append(f"{module}: {jar_name} no coincide con v{want}")
+        missing.discard(module)
+        found.append({"module": module, "version": want, "jar": jar})
+    return found, missing, problems
 
 
 def check_signature(jar: Path) -> list[str]:
@@ -247,6 +301,11 @@ def main() -> int:
         "los modulos ConfigurableSource conocidos",
     )
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument(
+        "--published",
+        action="store_true",
+        help="verifica los jars de jar/ referenciados por index.json",
+    )
     args = ap.parse_args()
 
     jdeps = find_jdeps()
@@ -258,18 +317,28 @@ def main() -> int:
         )
         return 1
 
-    jars, missing = discover_jars()
-    if not jars and not missing:
+    if args.published:
+        jars, missing, preflight = discover_published_jars()
+        mode = "published"
+    else:
+        jars, missing, preflight = discover_build_jars()
+        mode = "build"
+    if not jars and not missing and not preflight:
         print("!! no se encontro ningun jar para verificar", file=sys.stderr)
         return 1
 
     failures = 0
     for module in sorted(missing):
         failures += 1
-        print(f"FAIL {module} (sin jar construido)")
-    if missing:
+        kind = "publicado" if args.published else "construido"
+        print(f"FAIL {module} (sin jar {kind})")
+    for problem in preflight:
+        failures += 1
+        print(f"FAIL {problem}")
+    if missing or preflight:
         print()
     print(f"jdeps: {jdeps}")
+    print(f"mode: {mode}")
     print(f"strict-prefs: {'ON' if args.strict_prefs else 'off'}\n")
 
     for item in sorted(jars, key=lambda i: i["module"]):
@@ -334,7 +403,8 @@ def main() -> int:
         for n in notes:
             print(f"     -- {n}")
 
-    print(f"\n{len(jars) - failures}/{len(jars)} jars OK")
+    jar_failures = failures - len(missing) - len(preflight)
+    print(f"\n{len(jars) - jar_failures}/{len(jars)} jars OK")
     return 1 if failures else 0
 
 

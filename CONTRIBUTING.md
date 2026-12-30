@@ -76,10 +76,12 @@ sobrescribe con el vendored antes de compilar, así que difiere de
   es lo que publica el CI.
 
 ```bash
-./rebuild.sh          # healthcheck gate → bump → sync módulos → gradle → índices
-./healthcheck.sh      # ping endpoints + una imagen CDN real por fuente
-./check-upstream.sh   # commits de keiyoushi pendientes por módulo
-git add -A && git commit && git push
+./rebuild.sh                    # healthcheck gate → bump → sync módulos → gradle → índices
+./healthcheck.sh                # ping endpoints + una imagen CDN real por fuente
+python3 verify-jars.py          # jars del build local, alineados a patches/
+python3 verify-jars.py --published  # jars que sirve index.json
+./check-upstream.sh             # commits de keiyoushi pendientes por módulo
+# Commitea solo fuente. CI regenera apk/, jar/, index* y versions.json.
 ```
 
 CI (`rebuild.yml`) hace lo mismo semanal desde upstream pinned;

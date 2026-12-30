@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout repo (aeternum-manga)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Healthcheck de fuentes (un reintento a los 60s)
         id: health
@@ -46,7 +46,7 @@ jobs:
 
       - name: Checkout fork extensions-source
         id: extsrc
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         # Suave: si el clone falla, el check-upstream queda "no verificado"
         continue-on-error: true
         with:
