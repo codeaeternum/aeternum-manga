@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30
+
+- Ikigai Mangas 1.6.63 -> 1.6.66
+- Rncalation 1.6.19 -> 1.6.20
+
 ## 2026-12-21
 
 - Rncalation 1.6.18 -> 1.6.19
