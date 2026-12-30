@@ -193,14 +193,12 @@ abstract class IkigaiMangas : KeiSource() {
 
     private fun Element.seriesSlug(): String = attr("href").substringAfter("/series/").substringBefore("/")
 
-    private fun Document.hasNextPage(): Boolean =
-        selectFirst("""nav[aria-label="Paginación"] > a:last-child:not([class*=btn-disabled])""") != null
+    private fun Document.hasNextPage(): Boolean = selectFirst("""nav[aria-label="Paginación"] > a:last-child:not([class*=btn-disabled])""") != null
 
-    private fun Document.lastChapterPage(): Int =
-        select("""nav[aria-label="Paginación"] > a[href*=pagina]""")
-            .mapNotNull { PAGINA_REGEX.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
-            .maxOrNull()
-            ?: 1
+    private fun Document.lastChapterPage(): Int = select("""nav[aria-label="Paginación"] > a[href*=pagina]""")
+        .mapNotNull { PAGINA_REGEX.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
+        .maxOrNull()
+        ?: 1
 
     override fun getMangaUrl(manga: SManga): String = "$activeBaseUrl/series/${manga.url}/"
 
@@ -333,8 +331,7 @@ abstract class IkigaiMangas : KeiSource() {
 
     private fun normalizePageUrl(url: String): String = url.replace("\\/", "/").trim()
 
-    private fun isChapterPageUrl(url: String): Boolean =
-        url.startsWith("http") && "rs:fill" !in url && PAGE_URL_REGEX.containsMatchIn(url)
+    private fun isChapterPageUrl(url: String): Boolean = url.startsWith("http") && "rs:fill" !in url && PAGE_URL_REGEX.containsMatchIn(url)
 
     override fun getImageRequest(page: Page): Request = super.getImageRequest(page).newBuilder()
         .header("Referer", "$activeBaseUrl/")
@@ -361,6 +358,7 @@ abstract class IkigaiMangas : KeiSource() {
         private const val CHAPTER_SELECTOR = """section > ul > li > a[href^="/capitulo/"]"""
         private val DOMAIN_REGEX = Regex("""i\("(https://[^"]+)""")
         private val PAGINA_REGEX = Regex("""[?&]pagina=(\d+)""")
+
         // Host-agnostic: pages moved image3.ikigaimangas.cloud → img3.1ikvisim.site.
         // Cover URLs use signed imgproxy paths and do not contain /series/<id>/<chapter>/.
         private val PAGE_URL_REGEX = Regex("""https://[a-z0-9.-]+/series/\d+/\d+/[^"'\\\s<>]+""")
