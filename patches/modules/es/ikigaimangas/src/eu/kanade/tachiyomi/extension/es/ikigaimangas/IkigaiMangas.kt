@@ -14,6 +14,7 @@ import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.source.model.getUrlWithoutDomain
 import keiyoushi.utils.asJsoup
+import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParseZonedDateTime
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -148,9 +149,7 @@ abstract class IkigaiMangas : KeiSource() {
             .build()
         val document = fetchDocument(url)
         return MangasPage(
-            // The section holds two grids: pinned series first, new chapters last.
-            document.select("section[aria-labelledby=new-chapters-heading] > ul.grid:last-of-type a.card")
-                .map { linkCard(it, ".card-title") },
+            document.select(LATEST_SELECTOR).map { linkCard(it, "h3") },
             document.hasNextPage(),
         )
     }
@@ -180,8 +179,7 @@ abstract class IkigaiMangas : KeiSource() {
 
         val document = fetchDocument(url)
         return MangasPage(
-            document.select("section[aria-labelledby=archive-heading] > ul.grid a.card")
-                .map { linkCard(it, "h3") },
+            document.select(SEARCH_SELECTOR).map { linkCard(it, "h3") },
             document.hasNextPage(),
         )
     }
@@ -195,7 +193,14 @@ abstract class IkigaiMangas : KeiSource() {
 
     private fun Element.seriesSlug(): String = attr("href").substringAfter("/series/").substringBefore("/")
 
-    private fun Document.hasNextPage(): Boolean = selectFirst("nav[aria-label=pagination] > a:last-child:not([class*=btn-disabled])") != null
+    private fun Document.hasNextPage(): Boolean =
+        selectFirst("""nav[aria-label="Paginación"] > a:last-child:not([class*=btn-disabled])""") != null
+
+    private fun Document.lastChapterPage(): Int =
+        select("""nav[aria-label="Paginación"] > a[href*=pagina]""")
+            .mapNotNull { PAGINA_REGEX.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
+            .maxOrNull()
+            ?: 1
 
     override fun getMangaUrl(manga: SManga): String = "$activeBaseUrl/series/${manga.url}/"
 
@@ -228,12 +233,7 @@ abstract class IkigaiMangas : KeiSource() {
 
         // Details and chapters share the series page; long series paginate
         // the chapter list with ?pagina=N.
-        val lastPage = document.select("nav[aria-label=pagination] > a[q:key^=page-]")
-            .lastOrNull()
-            ?.attr("q:key")
-            ?.substringAfter('-')
-            ?.toIntOrNull()
-            ?: 1
+        val lastPage = document.lastChapterPage()
 
         val chapterList = coroutineScope {
             val remainingPages = (2..lastPage).map { page ->
@@ -256,12 +256,12 @@ abstract class IkigaiMangas : KeiSource() {
         val main = selectFirst("main")!!
         return SManga(
             url = slug,
-            title = main.selectFirst(".card-body .card-title")!!.text(),
+            title = main.selectFirst("article h1")!!.text(),
         ).apply {
-            thumbnailUrl = main.selectFirst("article.card figure > img")?.attr("abs:src")
-            description = main.selectFirst(".card-body > p")?.text()
-            genres = main.select(""".card-body > ul > li > a[href*="?generos"]""").map { it.text() }
-            status = parseStatus(main.selectFirst("""figure > ul a[href*="?estados"]""")?.text())
+            thumbnailUrl = main.selectFirst("article img[alt^=Portada]")?.attr("abs:src")
+            description = main.selectFirst("article h1 ~ p")?.text()
+            genres = main.select("""article a[href*="generos"]""").map { it.text() }
+            status = parseStatus(main.selectFirst("""article a[href*="estados"]""")?.text())
         }
     }
 
@@ -275,7 +275,7 @@ abstract class IkigaiMangas : KeiSource() {
 
     private fun chapterFromElement(element: Element): SChapter = SChapter(
         url = getUrlWithoutDomain(element.attr("abs:href")),
-        name = element.selectFirst(".card-title")!!.text(),
+        name = element.selectFirst("h3")!!.text(),
     ).apply {
         dateUpload = DATE_FORMAT.tryParseZonedDateTime(
             element.selectFirst("time")?.attr("datetime")?.substringBeforeLast('(')?.trim(),
@@ -283,22 +283,58 @@ abstract class IkigaiMangas : KeiSource() {
     }
 
     override suspend fun getPageList(chapter: SChapter): List<Page> {
+        discoverActiveDomain()
+        val chapterId = chapter.url.substringAfter("/capitulo/").substringBefore("/")
+        // The reader now serves the page list from /rv/p/ once a reader pass
+        // cookie is present. Without that pass the endpoint returns pages:null
+        // and the chapter document redirects to /rv/v/.
+        val images = fetchReaderPages(chapter, chapterId) ?: scrapeChapterPages(chapter)
+        // The blob can carry previews of adjacent chapters, so prefer URLs
+        // scoped to this chapter's id.
+        val pages = images.filter { "/$chapterId/" in it }.ifEmpty { images }
+        return pages.mapIndexed { index, url -> Page(index, imageUrl = url) }
+    }
+
+    private suspend fun fetchReaderPages(chapter: SChapter, chapterId: String): List<String>? {
+        val chapterUrl = "$activeBaseUrl${chapter.url}"
+        val url = "$activeBaseUrl/rv/p/".toHttpUrl().newBuilder()
+            .addQueryParameter("c", chapterId)
+            .build()
+        return runCatching {
+            client.get(url, siteHeaders(), Fetch.XHR.from(chapterUrl))
+                .parseAs<PagesDto>()
+                .pageUrls()
+                ?.map(::normalizePageUrl)
+                ?.filter(::isChapterPageUrl)
+                ?.distinct()
+                ?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
+    private suspend fun scrapeChapterPages(chapter: SChapter): List<String> {
         var document = fetchDocument("$activeBaseUrl${chapter.url}".toHttpUrl())
         if (document.selectFirst("button > span:contains(permitir nsfw)") != null) {
             // Gated chapter served despite the cookie (stale domain hop): retry once.
             document = fetchDocument("$activeBaseUrl${chapter.url}".toHttpUrl())
         }
-        // Pages are never SSR'd as <img>; their CDN URLs only appear inside the
-        // serialized Qwik state blob, in order. The blob can carry previews of
-        // adjacent chapters, so prefer URLs scoped to this chapter's id.
-        val images = PAGE_URL_REGEX.findAll(document.html())
-            .map { it.value }
-            .distinct()
-            .toList()
-        val chapterId = chapter.url.substringAfter("/capitulo/").substringBefore("/")
-        val pages = images.filter { "/$chapterId/" in it }.ifEmpty { images }
-        return pages.mapIndexed { index, url -> Page(index, imageUrl = url) }
+        // When the chapter document is still served, page URLs live in the
+        // serialized Qwik state rather than as <img> tags. The CDN host moved
+        // from *.ikigaimangas.cloud to img3.1ikvisim.site, so match the
+        // /series/<id>/<chapter>/ path on whichever host the reader publishes.
+        return pageUrlsFromHtml(document.html())
     }
+
+    private fun pageUrlsFromHtml(html: String): List<String> = PAGE_URL_REGEX
+        .findAll(html.replace("\\/", "/"))
+        .map { normalizePageUrl(it.value) }
+        .filter(::isChapterPageUrl)
+        .distinct()
+        .toList()
+
+    private fun normalizePageUrl(url: String): String = url.replace("\\/", "/").trim()
+
+    private fun isChapterPageUrl(url: String): Boolean =
+        url.startsWith("http") && "rs:fill" !in url && PAGE_URL_REGEX.containsMatchIn(url)
 
     override fun getImageRequest(page: Page): Request = super.getImageRequest(page).newBuilder()
         .header("Referer", "$activeBaseUrl/")
@@ -320,9 +356,14 @@ abstract class IkigaiMangas : KeiSource() {
         private const val LANDING_URL = "https://ikigaimangas.com"
         private const val NSFW_HEADER = "X-Ikigai-Nsfw"
         private const val NSFW_COOKIE = "is-adult-enabled"
-        private const val CHAPTER_SELECTOR = "section.card > ul.grid a.card"
+        private const val LATEST_SELECTOR = """section[aria-labelledby="chapters-heading"] ul > li > a[href^="/series/"]"""
+        private const val SEARCH_SELECTOR = """section[aria-labelledby="archive-heading"] ul > li > a"""
+        private const val CHAPTER_SELECTOR = """section > ul > li > a[href^="/capitulo/"]"""
         private val DOMAIN_REGEX = Regex("""i\("(https://[^"]+)""")
-        private val PAGE_URL_REGEX = Regex("""https://[a-z0-9]+\.ikigaimangas\.cloud/series/\d+/\d+/[^"\\\s]+""")
+        private val PAGINA_REGEX = Regex("""[?&]pagina=(\d+)""")
+        // Host-agnostic: pages moved image3.ikigaimangas.cloud → img3.1ikvisim.site.
+        // Cover URLs use signed imgproxy paths and do not contain /series/<id>/<chapter>/.
+        private val PAGE_URL_REGEX = Regex("""https://[a-z0-9.-]+/series/\d+/\d+/[^"'\\\s<>]+""")
         private val SERIES_SLUG_REGEX = Regex("""","([a-z0-9]+(?:-[a-z0-9]+)*)","(comic|manga|novel)""")
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("EEE MMM dd yyyy HH:mm:ss 'GMT'Z", Locale.ENGLISH)
     }
